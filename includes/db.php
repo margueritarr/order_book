@@ -1,5 +1,9 @@
 <?php
 
+// set root path for all include links
+define('ROOT_PATH', dirname(__DIR__));
+define('BASE_URL', '/order_book');
+
 $servername = "localhost";
 $username = "root";
 $password = "";

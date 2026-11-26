@@ -1,6 +1,7 @@
 <?php
 
-include 'includes/db.php';
+// include database connection from main root folder
+    require_once __DIR__ . '/includes/db.php';
 
 $sql = "SELECT * FROM user";
 $result = $conn->query($sql);

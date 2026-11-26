@@ -1,6 +1,14 @@
 <?php
+    session_start();
 
-include '../includes/db.php';
+    /* check user identity, if user has not log in, return to login page (index.php) */
+    if (!isset($_SESSION['user_id'])){
+        header("Location: ../index.php");
+        exit();
+    }
+    
+    // include database connection from subfolder
+    require_once __DIR__ . '/../includes/db.php';
 
 $groups = $conn->query(
     "SELECT * FROM groups"
@@ -29,22 +37,7 @@ WHERE g.group_id = ?
 
 $group_name = '';
 
-$result = null;
-
-if($result && $result->num_rows > 0){
-
-    $firstRow = $result->fetch_assoc();
-
-    $group_name = $firstRow['group_name'];
-
-    $members[] = $firstRow;
-
-    while($row = $result->fetch_assoc()){
-        $members[] = $row;
-    }
-}
-
-
+$members = [];
 
 if(!empty($group_id)){
 
@@ -60,6 +53,17 @@ if(!empty($group_id)){
 
     $result =
     $stmt->get_result();
+
+    while($row = $result->fetch_assoc()){
+
+        $group_name =
+            $row['group_name'];
+
+        $members[] =
+            $row['user_name'];
+
+    }
+
 }
 
 ?>
@@ -68,71 +72,48 @@ if(!empty($group_id)){
 
 <html>
 <head>
-<title>View Group</title>
+    <title>View Group</title>
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 
-<body>
+<body class="viewGroup">
 
-<h1>Group Members</h1>
-<form method="GET">
+<?php include '../includes/header.php'; ?>
 
-<label>Select Group</label>
+<?php include '../includes/navbar.php'; ?>
 
-<select name="group_id">
+<main class="mainContent">
+    <h2>View Group</h2>    
+    <div class="viewGroupCard">
+    <h4><?= $group_name; ?>:</h4>
 
-<option value="">
-Select Group
-</option>
+        <div class="groupMembers">
 
-<?php while($group = $groups->fetch_assoc()) { ?>
+            <?php foreach($members as $member){ ?>
 
-<option
-value="<?= $group['group_id']; ?>"
+            <div class="memberCard">
+                <?= $member; ?>
+            </div>
 
-<?= ($group_id == $group['group_id'])
-? 'selected'
-: ''; ?>
+            <?php } ?>
 
->
+        </div>
+    </div>
 
-<?= $group['group_name']; ?>
+    <br>
 
-</option>
+    <div class="groupActions">
 
-<?php } ?>
+        <a href="../orders/create_order.php" class="createOrderBtn"> Create New Order </a>
 
-</select>
+        <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
 
-<button type="submit">
-View
-</button>
+    </div>
 
-</form>
+</main>
 
-<br>
 
-<?php if(!empty($group_id) && $result) { ?>
 
-<table>
-
-<tr>
-
-<th>Member</th>
-
-</tr>
-
-<?php while($row = $result->fetch_assoc()) { ?>
-
-<tr>
-
-<td><?= $row['user_name']; ?></td>
-
-</tr>
-
-<?php } ?>
-
-</table>
-<?php } ?>
 
 </body>
 </html>

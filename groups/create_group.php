@@ -1,6 +1,14 @@
 <?php
+    session_start();
 
-include '../includes/db.php';
+    /* check user identity, if user has not log in, return to login page (index.php) */
+    if (!isset($_SESSION['user_id'])){
+        header("Location: ../index.php");
+        exit();
+    }
+    
+    // include database connection from subfolder
+    require_once __DIR__ . '/../includes/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
@@ -22,26 +30,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 <html>
 <head>
-    <title>Create Group</title>
+    <title>Group Order Recording System</title>
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 
-<body>
+    <body>
 
-<h1>Create Group</h1>
+    <?php include '../includes/header.php'; ?>
 
-<form method="POST">
+    <?php include '../includes/navbar.php'; ?>
 
-    <label>Group Name</label>
+        <main class="createGroupMainContent">
+            <h2>Create Group</h2>
 
-    <input type="text"
-           name="group_name"
-           required>
+            <form method="POST">
 
-    <button type="submit">
-        Create Group
-    </button>
+                <label> <h4>Group Name</h4></label>
+                <input type="text" class="groupInput" name="group_name" required>
+                <button type="submit" class="createGroupBtn">Create New Group</button>
+                
 
-</form>
-
-</body>
+            </form>
+        </main>
+    </body>
 </html>

@@ -1,8 +1,36 @@
 <?php
+    session_start();
 
-include '../includes/db.php';
+    /* check user identity, if user has not log in, return to login page (index.php) */
+    if (!isset($_SESSION['user_id'])){
+        header("Location: ../index.php");
+        exit();
+    }
 
-$sql = "SELECT * FROM groups";
+    // include database connection from subfolder
+    require_once __DIR__ . '/../includes/db.php';
+
+$sql = "
+
+SELECT
+    g.group_id,
+    g.group_name,
+    u.user_name
+
+FROM groups g
+
+LEFT JOIN group_members gm
+    ON g.group_id = gm.group_id
+
+LEFT JOIN user u
+    ON gm.user_id = u.user_id
+
+ORDER BY
+    g.group_id,
+    u.user_name
+
+";
+
 $result = $conn->query($sql);
 
 ?>
@@ -12,29 +40,109 @@ $result = $conn->query($sql);
 <html>
 <head>
     <title>Groups</title>
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 
-<body>
+<body class="listGroups">
 
-<h1>Groups</h1>
+<?php include '../includes/header.php'; ?>
 
-<table>
+<?php include '../includes/navbar.php'; ?>
 
-<tr>
-    <th>ID</th>
-    <th>Name</th>
-</tr>
+<main class="mainContent">
+    <div class="pagetitle">   
+        <h2>Groups</h2>
+    </div> 
+    <br>    
+    <div class = "groupsHeader">    
+        <a href="../groups/create_group.php" class="createGroupBtn"> Create New Group </a>
+    </div>
+    
+    <div class="groupsCards">
 
-<?php while($row = $result->fetch_assoc()) { ?>
+        <?php
 
-<tr>
-    <td><?= $row['group_id']; ?></td>
-    <td><?= $row['group_name']; ?></td>
-</tr>
+            $groups = [];
+            while($row = $result->fetch_assoc()) {
+                $groupId = $row['group_id'];
+                if(!isset($groups[$groupId])){
+                    $groups[$groupId] = [ 'group_name' =>$row['group_name'],'members' => [] ];
+                }
 
-<?php } ?>
+                if(!empty($row['user_name'])){
+                    $groups[$groupId]['members'][] = $row['user_name'];
+                }
+            }
 
-</table>
+            foreach($groups as $groupId => $group){
+        ?>
+
+        <div class="groupCard">
+
+            <h4><?= $group['group_name']; ?></h4>
+
+            <div class="groupPreviewMembers">
+
+                <h6>Members:</h6>
+
+                <?php
+
+                    $memberPreview =
+                        array_slice(
+                            $group['members'],
+                            0,
+                            5
+                        );
+
+                    foreach($memberPreview as $member){
+
+                ?>
+
+                    <p><?= $member; ?></p>
+
+                <?php
+
+                }
+
+                ?>
+
+                <?php
+
+                    if(
+                        count($group['members']) > 5
+                    ){
+
+                ?>
+
+                    <p>+<?= count($group['members']) - 5; ?>members</p>
+
+                <?php
+
+                }
+
+                ?>
+
+            </div>
+
+            <div class="groupActions">
+                <a href="view_group.php?group_id=<?= $groupId; ?>" class="viewBtn">View</a>
+                <a href="edit_group.php?group_id=<?= $groupId; ?>" class="viewBtn">Edit</a>
+            </div>
+
+        </div>
+
+        <?php
+
+        }
+
+        ?>
+
+    </div>
+    
+
+</main>
+
+
 
 </body>
 </html>

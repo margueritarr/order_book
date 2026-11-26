@@ -1,14 +1,16 @@
 <?php
     session_start();
 
-    /* check user identity, if user has not log in, return to login page (index.php) */
+    // check user identity, if user has not log in, return to login page (index.php)
     if (!isset($_SESSION['user_id'])){
         header("Location: index.php");
         exit();
     }
 
-    include 'includes/db.php';
-
+    // include database connection from main root folder
+    require_once __DIR__ . '/includes/db.php';
+    
+    
 ?>
 
 <!DOCTYPE html>
@@ -20,64 +22,29 @@
 
 <body class="homepage">
 
-<header>
-    <h3>Group Order Recording System</h3> 
-    <p class="welcomeMsg">
-        Welcome, 
-        <?= $_SESSION['user_name'];?>!
+<?php include 'includes/header.php'; ?>
 
-    <a href="logout.php" class = "logoutBtn">
-        Logout
-    </a>
-    </p>   
-    
-</header>
+<?php include 'includes/navbar.php'; ?>
 
-
-<div class="navbar">
-<ul>
-    <li><a href="homepage.php" title="Dashboard">Home</a></li>
-    <li><a href ="orders/list_orders.php" title="Manage order tickets">Orders</a></li>
-    <li><a href="groups/list_groups.php" title="Manage order groups">Groups</a></li>
-    <li><a href="settings.php" title="User settings">Settings</a></li>
-</ul>
-</div>
-
-<main class=mainContent>
-    
-        <h2>Orders</h2>
-
-    <div class = "homepageHeader">
+<main class="mainContent">
+    <div class="pagetitle">   
+        <h2>Dashboard</h2>
+    </div> 
+    <div class = "filterHeader">
         
         <div class = "filterBar">
             <button class = "filterBtn">All</button>    
             <button class = "filterBtn">Owned by me</button>
             <button class = "filterBtn">Owned by others</button>
+        
         </div>
-        <a href="orders/create_order.php" class="homepageCreateOrderBtn"> Create Order </a>
+    <a href="orders/create_order.php" class="createOrderBtn"> Create New Order </a>
         
     </div>
 
     <div>
         <h3>Upcoming Orders</h3>
-    </div>
-
-    <div class="homepageOrdersCards">
-        
-        <div class="homepageOrderCard">
-            <h4>McDonald's</h4>
-
-            <p><strong>Date:</strong> 12 Oct 2026</p>
-            <p><strong>Closes:</strong> 11:00 AM</p>
-            <p><strong>Owner:</strong> Muthu</p>
-            <p><strong>Group:</strong> Finance Team</p>
-            <p class="statusOpen">
-                Open
-            </p>
-            <button class="viewBtn">
-                View Order
-            </button>
-        </div>
+        <?php include ROOT_PATH . '../includes/active_list_orders.php'; ?>
     </div>
 
 </main>

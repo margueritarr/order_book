@@ -1,22 +1,30 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap');
 
 :root {
+    --green-100: #ebffc5;
     --green-200: #87A949;
     --green-300: #687F3F;
     --green-400: #155B35;
     --green-500: #022512;
     --yellow-100: #FFF08F;
-    --yellow-200: #E8D660;
-    --yellow-300: #EAD442;
+    --yellow-200: #f9e66e;
+    --yellow-300: #ffe645;
     --yellow-400: #FACF21;
     --yellow-500: #FBC211;
     --yellow-offwhite: #FFFBE2;
+    --gray-100: #bababa;
+    --gray-200: #9d9b9b;
+    --gray-300: #6b6a6a;
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -32,13 +40,14 @@ form {
 
 label {
     display: block;
-    margin-top: 10px;
+    margin-top: 5px;
+    margin-bottom: 10px;
 }
 
 input,
 select {
     padding: 5px;
-    width: 300px;
+    width: 100%;
 }
 
 button {
@@ -72,6 +81,67 @@ body.homepage {
     flex-direction: column;
 }
 
+main.settingsMainContent {
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+main.createGroupMainContent {
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+main.editGroupMainContent {
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+main.createOrderMainContent{
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+main.ordersDetailsMainContent {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+}
+
+
+main.reportMainContent{
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column; 
+}
+
+.mainContent{
+    margin-left: 30px;
+    margin-right: 30px;
+    width: 100%;
+}
+
+.pagetitle {
+    margin-top: 10px;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
 h1 {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 30px;
@@ -85,7 +155,7 @@ h2 {
     font-size: 25px;
     font-weight: bold;
     color: var(--green-400);
-    text-align: center;
+    line-height: 1.5;
 }
 
 h3 {
@@ -93,7 +163,7 @@ h3 {
     font-size: 20px;
     font-weight: bold;
     color: var(--green-400);
-    padding: 10px;
+    line-height: 1.5;
 }
 
 h4 {
@@ -101,18 +171,34 @@ h4 {
     font-size: 16px;
     font-weight: bold;
     color: var(--green-400);
-    padding: 10px;
+    line-height: 1.5;
+}
+
+h5 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--green-500);
+    line-height: 1.5;
+}
+
+h6 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--green-400);
+    line-height: 1.5;
+    
 }
 
 header{
-    width:100%;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    align-items: center;
+    justify-self: start;
     background-color: var(--yellow-200);
     padding: 5px clamp(18px, 5vw, 40px);
-    box-sizing: border-box;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 2px solid var(--green-200);
+    width: 100%;
 }
 
 .errorMsg{
@@ -127,59 +213,73 @@ header{
 }
 
 .welcomeMsg {
+    grid-column: 3;
     font-family: 'IBM Plex Mono', monospace;
     font-size: clamp(16px, 2vw, 20px);
     font-weight: bold;
     color: var(--green-400);
+    text-align: center; 
+}
+
+.logoutBtn {
+    grid-column: 4;
+    justify-self: end;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--green-400);
     text-align: center;
+    text-decoration: none;
+    background-color: var(--yellow-300);
+    border-radius: 10px;
+    padding: 5px;
+    margin-left: 60px;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease; 
 
 }
 
+.logoutBtn:hover {
+    background-color: var(--green-300);
+    color: var(--yellow-500);
+}
+
 .navbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
     padding: 0;
-    background-color: var(--yellow-200);
+    background-color: var(--green-300);
 }
 
 .navbar ul{
     list-style: none;
-    display: flex;
+    display: contents;
     flex-wrap: wrap;
     margin: 0;
     padding: 0;
     width: 100%;
 }
 
-.navbar li{
-    flex: 1;
-}
-
 .navbar li a{
     font-family: 'IBM Plex Mono', monospace;
     font-size: clamp(16px, 2.5vw, 20px);
     font-weight: bold;
-    color: var(--green-400);
+    color: var(--green-100);
     text-decoration: none;
     display: block;
     padding: 10px 20px;
     text-align: center;
     transition: background-color 0.2s ease, color 0.2s ease;
-    border: 2px solid var(--yellow-200); 
+    border: 2px solid var(--green-300); 
     border-radius: 10px;
 }
 
 .navbar li a:hover{
-    color: var(--green-500);
-    background-color: var(--green-300);
+    color: var(--yellow-500);
     width: 100%;
-    border: 2px solid var(--green-200);
+    border: 2px solid var(--yellow-500);
     border-radius: 10px; 
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-}
-
-.mainContent {
-    padding: 30px;
-    width: 100%;
 }
 
 .homepageOrdersCard {
@@ -212,39 +312,25 @@ header{
     text-align: center;
 }
 
-.logoutBtn {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 14px;
-    font-weight: bold;
-    color: var(--green-400);
-    text-align: center;
-    background-color: var(--yellow-300);
-    border-radius: 10px;
-    padding: 10px;
-    border: 2px solid var(--green-200);
-    transition: background-color 0.2s ease, color 0.2s ease; 
 
-}
 
-.logoutBtn:hover {
-    background-color: var(--green-300);
-    color: var(--green-500);
-}
-
-.homepageHeader{
-    display: flex;
-    justify-content: space-between;
+.filterHeader{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    margin-bottom: 10px;
 }
 
 .filterBtn {
+    grid-column: 1;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
     color: var(--green-400);
+    text-decoration: none;
     text-align: center;
+    line-height: 1.5;
     background-color: var(--yellow-offwhite);
     border-radius: 10px;
-    padding: 10px;
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -254,34 +340,43 @@ header{
     color: var(--green-500);
 }
 
-.homepageCreateOrderBtn{
+.createOrderBtn{
+    grid-column: 3;
+    justify-self: center;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
     color: var(--green-400);
+    text-decoration: none;
     text-align: center;
-    background-color: var(--yellow-offwhite);
-    border-radius: 10px;
-    padding: 10px;
+    background-color: var(--yellow-400);
+    border-radius: 10px; 
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
+    padding: 10px;
+    margin: 0;
+    max-height: fit-content;
 }
 
-.homepageCreateOrderBtn:hover {
-    background-color: var(--green-200);
-    color: var(--green-500)
+.createOrderBtn:hover {
+    background-color: var(--green-300);
+    color: var(--yellow-400);
+    border: 2px solid var(--green-400); 
 }
 
-.homepageOrdersCards {
+.ordersCards {
     display: flex;
     flex-wrap: wrap;  
     gap: 20px;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
-.homepageOrderCard {
+.orderCard {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
+    line-height: 1.5;
     color: var(--green-400);
     text-align: left;
     background-color: var(--yellow-offwhite);
@@ -293,7 +388,7 @@ header{
 
 }
 
-.homepageOrderCard:hover {
+.orderCard:hover {
     background-color: var(--yellow-offwhite);
     color: var(--green-500);
     border: 2px solid var(--green-500);
@@ -306,13 +401,35 @@ header{
     font-weight: bold;
     color: var(--green-400);
     text-align: center;
-    background-color: var(--yellow-200);
+    background-color: var(--yellow-400);
     border-radius: 10px;
     padding: 5px;
     margin-top: 5px;
+    margin-bottom: 5px;
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
-    width:100%
+    width: 120px;
+    display: block;
+    margin-inline: auto;
+}
+
+
+.statusClosed {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--yellow-offwhite);
+    text-align: center;
+    background-color: var(--gray-200);
+    border-radius: 10px;
+    padding: 5px;
+    margin-top: 5px;
+    margin-bottom: 5px;
+    border: 2px solid var(--green-400);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 120px;
+    display: block;
+    margin-inline: auto;
 }
 
 .viewBtn {
@@ -321,16 +438,431 @@ header{
     font-weight: bold;
     color: var(--green-400);
     text-align: center;
+    text-decoration: none;
     background-color: var(--yellow-offwhite);
     border-radius: 10px;
     padding: 5px;
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
-    width:100%
+    width:100%;
+    display: inline-block;
+    margin-top: 5px;
+    margin-bottom: 5px;
 }
 
 .viewBtn:hover {
     background-color: var(--green-200);
+    color: var(--yellow-500);
+    border: 2px solid var(--green-500);
+}
+
+.pastOrdersCards {
+    display: flex;
+    flex-wrap: wrap;  
+    gap: 20px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.pastOrderCard {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.5;
+    color: var(--green-500);
+    text-align: left;
+    background-color: var(--gray-300);
+    border-radius: 10px;
+    padding: 15px;
+    border: 2px solid var(--green-400);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 250px;
+
+}
+
+.pastOrderCard:hover {
+    background-color: var(--gray-100);
     color: var(--green-500);
     border: 2px solid var(--green-500);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+
+
+.duplicateBtn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: center;
+    text-decoration: none;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    line-height: 1.5;
+    max-height: fit-content;
+    width: max-content;
+    border: 2px solid var(--green-400);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    
+}
+
+.duplicateBtn:hover {
+    background-color: var(--yellow-300);
+    color: var(--green-500);
+    border: 2px solid var(--green-500);
+}
+
+.ordersDetailsCards {
+    display: flex;
+    flex-wrap: wrap;  
+    gap: 20px;
+}
+
+.orderDetailsCard {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: left;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 15px;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 600px;
+
+}
+
+.orderDetailsCard:hover {
+    background-color: var(--yellow-offwhite);
+    color: var(--green-500);
+    border: 2px solid var(--green-500);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.optionBtn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-300);
+    text-align: center;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 5px;
+    border: 2px solid var(--green-400);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width:100%
+}
+
+.optionBtn:hover {
+    background-color: var(--yellow-300);
+    color: var(--green-500);
+    border: 2px solid var(--green-500);
+}
+
+.orderInput {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    width: 100%;
+    max-width: 500px;
+}
+
+.participantOrdersTable {
+    border-collapse: separate;
+    border: 2px solid var(--green-400);
+    border-radius:10px;
+    border-spacing: 0;
+    overflow: hidden;
+    margin-top: 15px;
+    padding: 8px;
+    width: 100%;
+}
+
+.participantOrdersTable th{
+    background-color: var(--yellow-200);
+    color: var(--green-400);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    text-align:left;
+    padding:12px;
+}
+
+.participantOrdersTable td{
+    color: var(--green-400);
+    padding:12px;
+    border-top:1px solid var(--green-200);
+}
+
+.participantOrdersTable td:last-child,
+.participantOrdersTable td:last-child {
+    text-align: center;
+}
+
+.orderDetailsActions{
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px;
+
+}
+
+.settingsCard {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--green-400);
+    background-color: var(--yellow-300);
+    padding: 20px;
+    margin: 10px;
+    width: 600px;
+    border-radius: 10px;
+    border: 2px solid var(--yellow-500)   
+}
+
+.settingsCard h3{
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.editBtn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-100);
+    text-align: center;
+    background-color: var(--green-400);
+    border-radius: 10px;
+    padding: 5px;
+    border: 2px solid var(--green-500);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.editBtn:hover {
+    background-color: var(--green-500);
+    color: var(--yellow-200);
+    border: 2px solid var(--green-400);
+}
+
+.groupCard {
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 15px;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 250px;
+
+}
+
+.groupsCards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.groupCard:hover {
+    background-color: var(--yellow-offwhite);
+    color: var(--green-500);
+    border: 2px solid var(--green-500);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.groupPreviewMembers {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.groupsHeader {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    margin-bottom: 15px;
+}
+
+.createGroupBtn {
+    grid-column: 3;
+    justify-self: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: center;
+    background-color: var(--yellow-400);
+    border-radius: 10px;
+    padding: 10px;
+    margin: 0;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    display: inline-block;
+}
+
+.createGroupBtn:hover{
+    background-color: var(--green-300);
+    color: var(--yellow-400);
+    border: 2px solid var(--green-400);
+}
+
+.viewGroupCard {
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 15px;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    width: 250px;
+
+}
+
+.memberCard {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: left;
+    padding-left: 10px;
+}
+
+.groupInput{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    width: 100%;
+    max-width: 500px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.editGroupCard{
+    background-color: var(--yellow-offwhite);
+    border: 2px solid var(--green-200);
+    border-radius: 10px;
+    padding: 30px;
+}
+
+.groupMemberList{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: left;
+    padding-left: 10px;
+    padding-bottom: 10px;
+}
+
+.removeBtn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: center;
+    background-color: var(--yellow-300);
+    border-radius: 10px;
+    line-height: 1.5;
+    max-height: fit-content;
+    width: max-content;
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.removeBtn:hover{
+    background-color: red;
+    color: var(--yellow-400);
+    border: 2px solid var(--green-400);
+}
+
+.usersToAdd{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: left;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 10px;
+    margin: 20px;
+    border: 2px solid var(--green-200);
+    width:400px;
+}
+
+.orderForm {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: left;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 30px;
+    margin: 20px;
+    border: 2px solid var(--green-200);
+    width:600px;
+}
+
+.orderForm input{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: left;
+    border-radius: 10px;
+    margin: 0;
+    border: 2px solid var(--green-200);
+
+}
+
+.reportBox {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: left;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 30px;
+    margin: 20px;
+    border: 2px solid var(--green-200);
+    width:600px;
+    line-height: 1.5;
+}
+
+.reportCard {
+    line-height: 1.5;
+}
+
+.reportTable {
+    width: 100%;
+}
+
+.reportTable td:last-child {
+    width: 50px;
+    text-align: center;
+}
+
+.reportActions {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px;
+}
+
+.reportTable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.reportTable th{
+    background-color: var(--yellow-200);
+    color: var(--green-400);
 }
