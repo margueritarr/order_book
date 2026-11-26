@@ -15,7 +15,7 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>Group Order Recording System</title>
+        <title>Order Summary</title>
         <link rel="stylesheet" href="css/style.css">
     </head>
 

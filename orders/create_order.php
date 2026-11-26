@@ -10,61 +10,161 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
-$groups = $conn->query(
-    "SELECT * FROM groups"
-);
+    $groups = $conn->query(
+        "SELECT * FROM groups
+            WHERE group_status = 'Active'");
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    $shop_name = $_POST['shop_name'];
-    $options = $_POST['options'];
-    $group_id = $_POST['group_id'];
+    // new order input
 
-    $order_owner = 1;
+    if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    $sql = "INSERT INTO orders
-            (order_owner, order_date, shop_name, group_id)
-            VALUES
-            (?, NOW(), ?, ?)";
+        $order_title = $_POST['order_title'];
+        $order_owner = $_SESSION['user_id'];
+        $order_date =$_POST['order_date'];
+        $order_close =$_POST['order_close'];
+        $shop_name = $_POST['shop_name'];
+        $group_id = !empty($_POST['group_id'])? (int)$_POST['group_id']: null;
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param(
-        "isi",
-        $order_owner,
-        $shop_name,
-        $group_id
-    );
+        $options = $_POST['newOptions'] ?? '';
 
-    $stmt->execute();
 
-    $order_id = $stmt->insert_id;
-
-    if (!empty($options)) {
-
-        $option_list = explode(",", $options);
-
-        foreach ($option_list as $option) {
-
-            $option = trim($option);
-
-            $sql =
-            "INSERT INTO order_options
-            (order_id, option_name)
-            VALUES (?, ?)";
+    // if group is not selected, then use group_id='null'
+        if(!empty($group_id)){
+            $sql = "INSERT INTO orders
+                    (order_title, order_owner, order_date, order_close, shop_name, group_id, order_status)
+                    VALUES
+                    (?, ?, ?, ?, ?, ?, 'Active')";
 
             $stmt = $conn->prepare($sql);
-
             $stmt->bind_param(
-                "is",
-                $order_id,
-                $option
+                "sisssi",
+                $order_title,
+                $order_owner,
+                $order_date,
+                $order_close,
+                $shop_name,
+                $group_id
             );
+        } else {
+            $sql = "INSERT INTO orders
+                    (order_title, order_owner, order_date, order_close, shop_name, order_status)
+                    VALUES
+                    (?, ?, ?, ?, ?, 'Active')";
 
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param(
+                "sisss",
+                $order_title,
+                $order_owner,
+                $order_date,
+                $order_close,
+                $shop_name,
+            );
+        }
+    
             $stmt->execute();
+
+            $order_id = $stmt->insert_id;
+
+        // add selected group members
+    if(!empty($group_id)){
+        $groupMembersSql = " SELECT user_id
+                                FROM group_members
+                                WHERE group_id = ?";
+        $groupStmt = $conn->prepare($groupMembersSql);
+        $groupStmt->bind_param("i",$group_id);
+        $groupStmt->execute();
+        $groupMembers = $groupStmt->get_result();
+
+        while($member = $groupMembers->fetch_assoc()) {
+            $insertParticipant = "
+                INSERT INTO user_order (
+                                    order_id,
+                                    order_user)
+                                    VALUES (?,?)";
+        $participantStmt = $conn->prepare($insertParticipant);
+        $participantStmt->bind_param("ii",$order_id,$member['user_id']);
+        $participantStmt->execute();
+        
         }
     }
+    
 
-    echo "Order Created. ID: ".$order_id;
+        if (!empty($options)) {
+            $option_list = explode(",", $options);
+            foreach ($option_list as $option) {
+                $option = trim($option);
+                $optionSql =
+                "INSERT INTO order_options
+                (order_id, option_name)
+                VALUES (?, ?)";
+                $optionStmt = $conn->prepare($optionSql);
+                $optionStmt->bind_param(
+                    "is",
+                    $order_id,
+                    $option
+                );
+                $optionStmt->execute();
+            }
+        }
+
+
+    //check additional members column
+        
+    $additionalMembers =$_POST['member'] ?? '';
+
+    if(!empty($additionalMembers)){
+        $memberList = explode(',',$additionalMembers);
+        foreach($memberList as $phone){
+            $phone = trim($phone);
+            $userLookupSql = "SELECT user_id
+                                FROM user
+                                WHERE user_phone_number = ?";
+            $lookupStmt = $conn->prepare($userLookupSql);
+            $lookupStmt->bind_param("s",$phone);
+            $lookupStmt->execute();
+            $userResult =$lookupStmt->get_result();
+
+            // if user exists in database user table
+
+            if($userRow =$userResult->fetch_assoc()){
+                $user_id =
+                $userRow['user_id'];
+            }
+
+           // if user DOES NOT exists in database user table
+            else{$createUserSql = "INSERT INTO user (
+                                                    user_name,
+                                                    user_phone_number)
+                                    VALUES (
+                                            'Pending User',
+                                            ?)";
+                $createStmt = $conn->prepare($createUserSql);
+                $createStmt->bind_param("s",$phone);
+                $createStmt->execute();
+                $user_id =$createStmt->insert_id;
+            }
+
+            //include additional members to participant list for user_order table in database
+
+            $participantSql = "INSERT INTO user_order(
+                                                    order_id,
+                                                    order_user)
+
+                                            VALUES (?,?)";
+            $participantStmt =$conn->prepare($participantSql);
+            $participantStmt->bind_param("ii",$order_id,$user_id);
+            $participantStmt->execute();
+
+        }
+
+    }
+
+        header("Location: order_details.php?order_id=".$order_id);
+
+        exit();
+
 }
 
 ?>
@@ -97,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                             <h6>Order Details:</h6>
                             <label>Date:</label>
-                            <input type="date" id="order_date" name="order_date" required>
+                            <input type="datetime-local" id="order_date" name="order_date" required>
                             
                             <label>Title:</label>
                             <input type="text" id="order_title" name="order_title" required>
@@ -108,8 +208,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             <label>Closing date and time:</label>
                             <input type="datetime-local" id="order_close" name="order_close" required>
 
-                            <label>Members:</label>
-                            <input type="text" id="member" name="member" required> 
+                            <label>Additional Members:</label>
+                            <input type="text" id="member" name="member" placeholder="60xxxxxxxxxx"> 
                             <div>
                                 <label>Group</label>
                                     <select name="group_id">
@@ -130,17 +230,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             <br>                         
                             <h6>New Options:</h6>
                             <div class="newOptions">
-                                <input type="text" id="newOptions" name="newOptions">
-                                <button type="button" class="createOrderBtn">Add option</button>
+                                <input type="text" id="optionInput" placeholder="e.g. McChicken">
+                                <button type="button" id="addOptionBtn" class="createOrderBtn">Add option</button>
+
+                                <input type="hidden" id="newOptions" name="newOptions" value=""> <!-- JS function -->
 
                             </div>
                             <br>
 
                             <div class="orderOptionsList">
                                 <h6>Order Options:</h6>
-                                <div class="orderOptions">
-                                    <span>Mcchicken</span>
-                                    <button type="button" class="removeBtn">Remove</button>
+                                    <div id="optionsContainer"></div> <!-- JS function -->
                                 </div>
                             </div>
                             
@@ -150,5 +250,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         </form>
                     </div>
         </main>
+        <script src="../js/script.js"></script>
     </body>
 </html>

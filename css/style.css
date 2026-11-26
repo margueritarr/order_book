@@ -40,7 +40,7 @@ form {
 
 label {
     display: block;
-    margin-top: 5px;
+    margin-top: 10px;
     margin-bottom: 10px;
 }
 
@@ -130,6 +130,14 @@ main.reportMainContent{
     flex-direction: column; 
 }
 
+main.editOrderMainContent{
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
 .mainContent{
     margin-left: 30px;
     margin-right: 30px;
@@ -137,9 +145,13 @@ main.reportMainContent{
 }
 
 .pagetitle {
-    margin-top: 10px;
-    margin-bottom: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
     text-align: center;
+    margin-left: 30px;
+    margin-right: 30px;
+    width: 100%;
+    background-color: var(--yellow-100);
 }
 
 h1 {
@@ -191,6 +203,11 @@ h6 {
     
 }
 
+.fixedHeaderBar {
+    position: sticky;
+    top: 0;
+}
+
 header{
     display: grid;
     grid-template-columns: 2fr 1fr 1fr;
@@ -198,7 +215,7 @@ header{
     justify-self: start;
     background-color: var(--yellow-200);
     padding: 5px clamp(18px, 5vw, 40px);
-    width: 100%;
+    width: 100%;  
 }
 
 .errorMsg{
@@ -317,7 +334,11 @@ header{
 .filterHeader{
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    margin-bottom: 10px;
+    padding-bottom: 10px;
+    margin-left: 30px;
+    margin-right: 30px;
+    width: 100%;
+    background-color: var(--yellow-100);
 }
 
 .filterBtn {
@@ -503,6 +524,8 @@ header{
     width: max-content;
     border: 2px solid var(--green-400);
     transition: background-color 0.2s ease, color 0.2s ease;
+    padding: 10px;
+    margin-top: 10px;
     
 }
 
@@ -569,6 +592,24 @@ header{
     max-width: 500px;
 }
 
+.createOrderBtn{
+    grid-column: 3;
+    justify-self: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: center;
+    background-color: var(--yellow-400);
+    border-radius: 10px; 
+    border: 2px solid var(--green-200);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    padding: 10px;
+    margin-top: 10px;
+    max-height: fit-content;
+}
+
 .participantOrdersTable {
     border-collapse: separate;
     border: 2px solid var(--green-400);
@@ -606,6 +647,7 @@ header{
     justify-content: center;
     gap: 10px;
     padding: 10px;
+    align-items: center;
 
 }
 
@@ -627,7 +669,18 @@ header{
     margin-bottom: 10px;
 }
 
-.editBtn {
+#profileEditMode input{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    width: 100%;
+    max-width: 500px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.editProfileBtn {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
@@ -681,7 +734,9 @@ header{
 .groupsHeader {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    margin-bottom: 15px;
+    padding-top: 15px;
+    padding-bottom: 15px;
+    background-color: var(--yellow-100);
 }
 
 .createGroupBtn {
@@ -769,6 +824,8 @@ header{
     width: max-content;
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
+    padding: 10px;
+    margin-top: 10px;
 }
 
 .removeBtn:hover{
@@ -819,6 +876,33 @@ header{
     border: 2px solid var(--green-200);
 
 }
+
+.newOptions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.newOptions input {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.newOptions button {
+    white-space: nowrap;
+    margin-top: 0;
+}
+
+.orderOptions {
+    display: flex;
+    justify-content: space-between; 
+    align-items: center;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
 
 .reportBox {
     font-family: 'IBM Plex Mono', monospace;

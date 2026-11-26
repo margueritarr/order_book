@@ -1,4 +1,3 @@
-
 <header>
     <h2>Group Order Recording System</h2> 
     <p class="welcomeMsg">

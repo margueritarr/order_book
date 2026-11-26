@@ -16,7 +16,7 @@
 
 <html>
     <head>
-        <title>Group Order Recording System</title>
+        <title>Edit group</title>
         <link rel="stylesheet" href="../css/style.css">
     </head>
 

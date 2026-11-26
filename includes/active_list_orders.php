@@ -71,7 +71,6 @@
                 <p><strong>Date: </strong><?= $order['order_date'] ?? 'None'; ?></p>
                 <p><strong>Closes: </strong><?= $order['order_close'] ?? 'None'; ?></p>
                 <p><strong>Owner: </strong><?= $order['owner_name'] ?? 'None'; ?></p>
-                <p><strong>Groups: </strong><?= $order['group_name'] ?? 'None'; ?></p>
                 <p><strong>Members: </strong><?= $order['participant_name'] ?? 'None'; ?></p>
 
                 <a href="<?= BASE_URL; ?>/orders/order_details.php?order_id=<?=$order['order_id'];?>" class="viewBtn"> View Order </a>

@@ -38,83 +38,99 @@ $result = $conn->query($sql);
 <!DOCTYPE html>
 
 <html>
-<head>
-    <title>Groups</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
+    <head>
+        <title>Groups</title>
+        <link rel="stylesheet" href="../css/style.css">
+    </head>
 
-<body class="listGroups">
+    <body class="listGroups">
+        <div class="fixedHeaderBar">
+            <?php include '../includes/header.php'; ?>
 
-<?php include '../includes/header.php'; ?>
+            <?php include '../includes/navbar.php'; ?>
+            
+            <div class="pagetitle">   
+                <h2>Groups</h2>
+            </div>    
 
-<?php include '../includes/navbar.php'; ?>
+            <div class = "groupsHeader">    
+                <a href="../groups/create_group.php" class="createGroupBtn"> Create New Group </a>
+            </div>
+        </div>  
 
-<main class="mainContent">
-    <div class="pagetitle">   
-        <h2>Groups</h2>
-    </div> 
-    <br>    
-    <div class = "groupsHeader">    
-        <a href="../groups/create_group.php" class="createGroupBtn"> Create New Group </a>
-    </div>
-    
-    <div class="groupsCards">
-
-        <?php
-
-            $groups = [];
-            while($row = $result->fetch_assoc()) {
-                $groupId = $row['group_id'];
-                if(!isset($groups[$groupId])){
-                    $groups[$groupId] = [ 'group_name' =>$row['group_name'],'members' => [] ];
-                }
-
-                if(!empty($row['user_name'])){
-                    $groups[$groupId]['members'][] = $row['user_name'];
-                }
-            }
-
-            foreach($groups as $groupId => $group){
-        ?>
-
-        <div class="groupCard">
-
-            <h4><?= $group['group_name']; ?></h4>
-
-            <div class="groupPreviewMembers">
-
-                <h6>Members:</h6>
+        <main class="mainContent">
+            <div class="groupsCards">
 
                 <?php
 
-                    $memberPreview =
-                        array_slice(
-                            $group['members'],
-                            0,
-                            5
-                        );
+                    $groups = [];
+                    while($row = $result->fetch_assoc()) {
+                        $groupId = $row['group_id'];
+                        if(!isset($groups[$groupId])){
+                            $groups[$groupId] = [ 'group_name' =>$row['group_name'],'members' => [] ];
+                        }
 
-                    foreach($memberPreview as $member){
+                        if(!empty($row['user_name'])){
+                            $groups[$groupId]['members'][] = $row['user_name'];
+                        }
+                    }
 
+                    foreach($groups as $groupId => $group){
                 ?>
 
-                    <p><?= $member; ?></p>
+                <div class="groupCard">
 
-                <?php
+                    <h4><?= $group['group_name']; ?></h4>
 
-                }
+                    <div class="groupPreviewMembers">
 
-                ?>
+                        <h6>Members:</h6>
 
-                <?php
+                        <?php
 
-                    if(
-                        count($group['members']) > 5
-                    ){
+                            $memberPreview =
+                                array_slice(
+                                    $group['members'],
+                                    0,
+                                    5
+                                );
 
-                ?>
+                            foreach($memberPreview as $member){
 
-                    <p>+<?= count($group['members']) - 5; ?>members</p>
+                        ?>
+
+                            <p><?= $member; ?></p>
+
+                        <?php
+
+                        }
+
+                        ?>
+
+                        <?php
+
+                            if(
+                                count($group['members']) > 5
+                            ){
+
+                        ?>
+
+                            <p>+<?= count($group['members']) - 5; ?>members</p>
+
+                        <?php
+
+                        }
+
+                        ?>
+
+                    </div>
+
+                    <div class="groupActions">
+                        <a href="view_group.php?group_id=<?= $groupId; ?>" class="viewBtn">View</a>
+                        <a href="edit_group.php?group_id=<?= $groupId; ?>" class="viewBtn">Edit</a>
+                    </div>
+
+                </div>
 
                 <?php
 
@@ -123,26 +139,11 @@ $result = $conn->query($sql);
                 ?>
 
             </div>
+            
 
-            <div class="groupActions">
-                <a href="view_group.php?group_id=<?= $groupId; ?>" class="viewBtn">View</a>
-                <a href="edit_group.php?group_id=<?= $groupId; ?>" class="viewBtn">Edit</a>
-            </div>
-
-        </div>
-
-        <?php
-
-        }
-
-        ?>
-
-    </div>
-    
-
-</main>
+        </main>
 
 
 
-</body>
+    </body>
 </html>
