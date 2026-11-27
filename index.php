@@ -30,8 +30,7 @@
         <br>
         <input type = "password" id="loginPassword" name="password" placeholder="Password">
         <br>
-        <button type = "submit" id="loginBtn">Next</button>
-        <button type = "button" id="backBtn">Change phone number</button>
+        <button type = "submit" id="loginBtn">Login</button>
     </form>
     </div>
 

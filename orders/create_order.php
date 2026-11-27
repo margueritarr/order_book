@@ -90,7 +90,7 @@
         }
     }
     
-
+    // add options to database
         if (!empty($options)) {
             $option_list = explode(",", $options);
             foreach ($option_list as $option) {
@@ -228,7 +228,7 @@
                                     </select>
                             </div>
                             <br>                         
-                            <h6>New Options:</h6>
+                            <h6>New Order Options:</h6>
                             <div class="newOptions">
                                 <input type="text" id="optionInput" placeholder="e.g. McChicken">
                                 <button type="button" id="addOptionBtn" class="createOrderBtn">Add option</button>

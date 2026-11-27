@@ -240,7 +240,7 @@ header{
 
 .logoutBtn {
     grid-column: 4;
-    justify-self: end;
+    justify-self: center;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 14px;
     font-weight: bold;
@@ -375,7 +375,7 @@ header{
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     padding: 10px;
-    margin: 0;
+    margin-top: 10px;
     max-height: fit-content;
 }
 
@@ -563,25 +563,21 @@ header{
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-.optionBtn {
+.optionBox {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
-    color: var(--green-300);
+    color: var(--green-400);
     text-align: center;
-    background-color: var(--yellow-offwhite);
+    background-color: var(--yellow-300);
     border-radius: 10px;
     padding: 5px;
-    border: 2px solid var(--green-400);
-    transition: background-color 0.2s ease, color 0.2s ease;
-    width:100%
+    border: 2px solid var(--green-500);
+    width:100%;
+    margin-top: 10px;
+    margin-bottom: 10px;
 }
 
-.optionBtn:hover {
-    background-color: var(--yellow-300);
-    color: var(--green-500);
-    border: 2px solid var(--green-500);
-}
 
 .orderInput {
     font-family: 'IBM Plex Mono', monospace;
@@ -590,11 +586,26 @@ header{
     color: var(--green-400);
     width: 100%;
     max-width: 500px;
+    
 }
 
-.createOrderBtn{
-    grid-column: 3;
-    justify-self: center;
+.orderInputBox {
+    border-radius: 10px;
+    border: 2px solid var(--green-200);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    padding: 10px;
+}
+
+.submitOrderContainer{
+    display: flex;
+    justify-content: center;
+
+}
+
+.submitOrderBtn{
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
@@ -608,6 +619,12 @@ header{
     padding: 10px;
     margin-top: 10px;
     max-height: fit-content;
+}
+
+.submitOrderBtn:hover {
+    background-color: var(--green-300);
+    color: var(--yellow-400);
+    border: 2px solid var(--green-400); 
 }
 
 .participantOrdersTable {
@@ -877,6 +894,62 @@ header{
 
 }
 
+.editMyOrderForm {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-decoration: none;
+    text-align: left;
+    background-color: var(--yellow-offwhite);
+    border-radius: 10px;
+    padding: 30px;
+    border: 2px solid var(--green-200);
+    width:100%;
+    
+}
+
+.option_id {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--green-400);
+    text-align: left;
+    border-radius: 10px;
+    border: 2px solid var(--green-200);
+    background-color: #ffffff;
+    margin: 0;
+
+    padding: 8px 32px 8px 12px;
+    cursor: pointer;
+    /* dropdown arrow */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%232e7d32' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+}
+
+.centerAlignBtn {
+    display: flex; 
+    justify-content: center;
+    gap: 10px;
+}
+
+.editMyOrderForm .centerAlignBtn {
+    
+    display: flex; 
+    justify-content: center;
+    gap: 10px;
+}
+
+.option_id:focus {
+    outline: none;
+    border-color: var(--green-400);
+}
+
 .newOptions {
     display: flex;
     align-items: center;
@@ -894,15 +967,30 @@ header{
 }
 
 .orderOptions {
-    display: flex;
-    justify-content: space-between; 
-    align-items: center;
+
     padding: 8px 12px;
-    margin-bottom: 6px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    margin-bottom: 10px;
+    border: 2px solid var(--green-400);
+    border-radius: 10px;
 }
 
+#optionsContainer {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border: 2px solid var(--green-400);
+    border-radius: 10px;
+    
+}
+
+#optionsContainer .orderOptions {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;  
+}
 
 .reportBox {
     font-family: 'IBM Plex Mono', monospace;

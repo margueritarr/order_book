@@ -41,6 +41,27 @@
         $stmt->bind_param("ssssi", $order_date, $order_title, $shop_name, $order_close, $order_id);
         $stmt->execute();
     
+    
+    $options = $_POST['newOptions'] ?? '';
+
+    if (!empty($options)) {
+            $option_list = explode(",", $options);
+            foreach ($option_list as $option) {
+                $option = trim($option);
+                $optionSql =
+                "INSERT INTO order_options
+                (order_id, option_name)
+                VALUES (?, ?)";
+                $optionStmt = $conn->prepare($optionSql);
+                $optionStmt->bind_param(
+                    "is",
+                    $order_id,
+                    $option
+                );
+                $optionStmt->execute();
+            }
+        }
+
     header("Location: order_details.php?order_id=".$order_id);
         exit();
     }
@@ -85,14 +106,37 @@
                     <input type="text" id="shop_name" name="shop_name" value="<?= $order['shop_name'] ?? 'None' ; ?>">
                     
                     <label>Closing date and time:</label>
-                    <input type="datetime-local" id="order_close" name="order_close" value="<?= $order['order_close'] ?? '' ; ?>">
+                    <input type="datetime-local" id="order_close" name="order_close" value="<?= !empty($order['order_date']) ? date('Y-m-d\TH:i', strtotime($order['order_date'])) : ''; ?>">
 
                     <div class="participantOrders">
                         <h6>Submitted Orders:</h6>
                             <?php include '../includes/participant_orders.php'; ?>
                     </div>
-            
-                    <button type="submit" class="createOrderBtn">Save changes</button>
+                    <br>
+
+                    <h6>Current Order Options:</h6>
+                    <?php include ROOT_PATH . '/includes/order_options.php'; ?>
+
+                    <h6>New Order Options:</h6>
+                            <div class="newOptions">
+                                <input type="text" id="optionInput" placeholder="e.g. McChicken">
+                                <button type="button" id="addOptionBtn" class="createOrderBtn">Add option</button>
+
+                                <input type="hidden" id="newOptions" name="newOptions" value=""> <!-- JS function -->
+
+                            </div>
+                            <br>
+
+                            <div class="orderOptionsList">
+                               
+                                    <div id="optionsContainer"></div> <!-- JS function -->
+                            </div>
+                    <div class="centerAlignBtn">  
+                        <button type="submit" class="createOrderBtn">Save changes</button>
+                    </div>
+                    <div class="centerAlignBtn">                    
+                        <a href="order_details.php?order_id=<?= $order_id; ?>" class="duplicateBtn">Back to Order Details</a>
+                    </div>
 
                 </form>
             </div>

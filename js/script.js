@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 // create_order.php
-// order options dynamic 
+// order options dynamic show new 
 
 document.addEventListener("DOMContentLoaded", () => {
     const optionInput = document.getElementById("optionInput");
@@ -115,3 +115,46 @@ if (optionButtons.length > 0 && selectedOptionInput) {
         });
     });
 }
+
+
+//edit_my_order.php 
+// enable/disable option or custom item to only allow one input per submission
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Applies to every form containing option_id and custom_item (both Update and Add forms)
+    const optionSelects = document.querySelectorAll('select[name="option_id"]');
+
+    optionSelects.forEach((select) => {
+        const form = select.closest("form");
+        const customInput = form ? form.querySelector('input[name="custom_item"]') : null;
+        if (!customInput) return;
+
+        function syncInputs() {
+            if (select.value !== "") {
+                // Preset option chosen -> clear & disable custom item
+                customInput.value = "";
+                customInput.disabled = true;
+                customInput.placeholder = "Disabled (preset option selected)";
+            } else {
+                // No preset option -> enable custom item
+                customInput.disabled = false;
+                customInput.placeholder = "Enter custom item";
+            }
+
+            if (customInput.value.trim() !== "") {
+                // Custom item typed -> reset & disable preset dropdown
+                select.value = "";
+                select.disabled = true;
+            } else {
+                select.disabled = false;
+            }
+        }
+
+        // Run immediately on page load (for pre-filled Update forms)
+        syncInputs();
+
+        // Run whenever the user changes either field
+        select.addEventListener("change", syncInputs);
+        customInput.addEventListener("input", syncInputs);
+    });
+});
