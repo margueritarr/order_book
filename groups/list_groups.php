@@ -10,6 +10,8 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
+$user_id  = (int)$_SESSION['user_id'];
+
 $sql = "
 
 SELECT
@@ -25,14 +27,18 @@ LEFT JOIN group_members gm
 LEFT JOIN user u
     ON gm.user_id = u.user_id
 
+WHERE g.group_status = 'Active'
+          AND (g.created_by = ?
+              OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))
+
 ORDER BY
     g.group_id,
-    u.user_name
+    u.user_name";
 
-";
-
-$result = $conn->query($sql);
-
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("ii", $user_id, $user_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
 ?>
 
 <!DOCTYPE html>
@@ -101,11 +107,7 @@ $result = $conn->query($sql);
 
                             <p><?= $member; ?></p>
 
-                        <?php
-
-                        }
-
-                        ?>
+                        <?php }  ?>
 
                         <?php
 

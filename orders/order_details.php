@@ -14,26 +14,29 @@
 
 <!DOCTYPE html>
 <html>
-<head>
-    <title>View order</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
+    <head>
+        <title>View order</title>
+        <link rel="stylesheet" href="../css/style.css">
+    </head>
 
     <body class="ordersDetails">
+        <div class="fixedHeaderBar">
+            <?php include '../includes/header.php'; ?>
 
-    <?php include '../includes/header.php'; ?>
+            <?php include '../includes/navbar.php'; ?>
 
-    <?php include '../includes/navbar.php'; ?>
-
-        <main class=ordersDetailsMainContent>
+            
             <div class="pagetitle">     
                 <h2>Order Details</h2>
             </div>  
-            <div class="ordersDetailsCards">
-                <?php include ROOT_PATH . '../includes/order_details_card.php'; ?>
-            </div>
+        </div> 
 
-        </main>
+            <main class=ordersDetailsMainContent>
+                <div class="ordersDetailsCards">
+                    <?php include ROOT_PATH . '../includes/order_details_card.php'; ?>
+                </div>
+
+            </main>
 
     <script src="../js/script.js"></script>
 

@@ -61,15 +61,25 @@
         <div class="orderDetailsActions">
             <!-- set up dynamic buttons -->
             
-            <!-- edit MY order buttons and duplicate order button for all users -->
-            <a href="<?= BASE_URL; ?>/orders/edit_my_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit My Order</a>
+            <!-- display edit and delete button for active orders -->
+            <?php if ($order['order_status'] === 'Active'): ?>
+                <!-- edit MY order buttons and duplicate order button for all users -->
+                <a href="<?= BASE_URL; ?>/orders/edit_my_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit My Order</a>
+                
+                <!-- buttons for order ticket owners only -->
+                    <?php if ($isOwner): ?>
+                    <a href="<?= BASE_URL; ?>/orders/edit_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit Order</a>
+                        <a href="<?= BASE_URL; ?>/orders/delete_order.php?order_id=<?= $order['order_id']; ?>" class="removeBtn" onclick="return confirm('Are you sure you want to delete this order?');">Delete Order</a>
+                    <?php endif; ?>
+                
+                <?php else: ?>
+                    <p><strong>This order is closed.</strong> <br> No further items can be added or edited.</p>
+            <?php endif; ?>
+            
+            <!-- display duplicate button for all active and closed orders -->
             <a href="<?= BASE_URL; ?>/orders/duplicate_order.php?order_id=<?= $order['order_id']; ?>" class="duplicateBtn"> Duplicate Order </a>
             
-            <!-- buttons for order ticket owners only -->
-            <?php if ($isOwner): ?>
-            <a href="<?= BASE_URL; ?>/orders/edit_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit Order</a>
-                <a href="<?= BASE_URL; ?>/orders/delete_order.php?order_id=<?= $order['order_id']; ?>" class="removeBtn" onclick="return confirm('Are you sure you want to delete this order?');">Delete Order</a>
-            <?php endif; ?>
+            
         </div>
 
     <?php } else { ?>

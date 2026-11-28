@@ -10,110 +10,92 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
-$groups = $conn->query(
-    "SELECT * FROM groups"
-);
+    $groups = $conn->query("SELECT * FROM groups");
 
-$group_id =
-$_GET['group_id'] ?? '';
+    $group_id = $_GET['group_id'] ?? '';
+    $user_id  = (int)$_SESSION['user_id'];
 
-$sql = "
+    $sql = "SELECT DISTINCT
+            g.group_name,
+            u.user_name
 
-SELECT
-    g.group_name,
-    u.user_name
+            FROM groups g
 
-FROM groups g
+            JOIN group_members gm
+            ON g.group_id = gm.group_id
 
-JOIN group_members gm
-ON g.group_id = gm.group_id
+            LEFT JOIN user u
+            ON gm.user_id = u.user_id
 
-JOIN user u
-ON gm.user_id = u.user_id
+            WHERE g.group_id = ?
+                AND g.group_status = 'Active'
+                AND (g.created_by = ? OR gm.user_id = ?)";
 
-WHERE g.group_id = ?
+    $group_name = '';
 
-";
+    $members = [];
 
-$group_name = '';
+        if(!empty($group_id)){
 
-$members = [];
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("iii",
+                                $group_id,
+                                $user_id,
+                                $user_id);
+            $stmt->execute();
+            $result = $stmt->get_result();
 
-if(!empty($group_id)){
-
-    $stmt =
-    $conn->prepare($sql);
-
-    $stmt->bind_param(
-        "i",
-        $group_id
-    );
-
-    $stmt->execute();
-
-    $result =
-    $stmt->get_result();
-
-    while($row = $result->fetch_assoc()){
-
-        $group_name =
-            $row['group_name'];
-
-        $members[] =
-            $row['user_name'];
-
-    }
-
-}
+            while($row = $result->fetch_assoc()){$group_name = $row['group_name'];
+                                                    $members[] = $row['user_name'];
+                                                    }
+        }
 
 ?>
 
 <!DOCTYPE html>
 
 <html>
-<head>
-    <title>View Group</title>
-    <link rel="stylesheet" href="../css/style.css">
-</head>
+    <head>
+        <title>View Group</title>
+        <link rel="stylesheet" href="../css/style.css">
+    </head>
 
-<body class="viewGroup">
+    <body class="viewGroup">
+        <div class="fixedHeaderBar">
+            <?php include '../includes/header.php'; ?>
+            <?php include '../includes/navbar.php'; ?>
+             
+            <div class="pagetitle"> 
+                <h2>View Group</h2> 
+            </div>    
+        </div> 
+        
+        <main class="viewGroupMainContent"> 
+            <div class="viewGroupCard">
+            <h4><?= $group_name; ?></h4>
 
-<?php include '../includes/header.php'; ?>
+                <div class="groupMembers">
 
-<?php include '../includes/navbar.php'; ?>
+                    <?php foreach($members as $member){ ?>
 
-<main class="mainContent">
-    <h2>View Group</h2>    
-    <div class="viewGroupCard">
-    <h4><?= $group_name; ?>:</h4>
+                        <div class="memberCard">
+                            <?= $member; ?>
+                        </div>
 
-        <div class="groupMembers">
+                    <?php } ?>
 
-            <?php foreach($members as $member){ ?>
-
-            <div class="memberCard">
-                <?= $member; ?>
+                </div>
             </div>
 
-            <?php } ?>
+            <br>
 
-        </div>
-    </div>
+            <div class="groupActions">                
+                <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
+                <a href="delete_group.php?group_id=<?= $group_id; ?>" class="removeBtn"> Delete Group</a>
+                <a href="../orders/create_order.php" class="createOrderBtn"> Create New Order </a>
+            </div>
 
-    <br>
+        </main>
 
-    <div class="groupActions">
-
-        <a href="../orders/create_order.php" class="createOrderBtn"> Create New Order </a>
-
-        <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
-
-    </div>
-
-</main>
-
-
-
-
-</body>
+    </body>
 </html>

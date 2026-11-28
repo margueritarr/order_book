@@ -10,6 +10,119 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
+    $group_id = (int)($_GET['group_id'] ?? 0);
+    $user_id  = (int)$_SESSION['user_id'];
+
+    // check if user is a member of the group to pull groups that members are in
+
+    $group = null;
+    if($group_id > 0) {
+        $checkAccess = "SELECT g.* 
+                            FROM groups g
+                            LEFT JOIN group_members gm ON g.group_id = gm.group_id
+                            WHERE g.group_id = ? AND g.group_status = 'Active' AND (g.created_by = ? OR gm.user_id = ?)";
+        $checkAccessStmt = $conn->prepare($checkAccess);
+        $checkAccessStmt->bind_param('iii',$group_id,$user_id,$user_id);
+        $checkAccessStmt->execute();
+        $group = $checkAccessStmt->get_result()->fetch_assoc();                        
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $group) {
+        $action = $_POST['action'] ?? '';
+
+        if ($action === 'delete_group') {
+            $stmt = $conn->prepare("UPDATE groups
+                                        SET group_status = 'Deleted'
+                                        WHERE group_id = ?");
+            $stmt->bind_param("i", $group_id);
+            $stmt->execute();
+
+            header("Location: list_groups.php");
+            exit();
+        }
+        
+        if ($action === 'remove_member') {
+             $remove_user_id = (int)($_POST['remove_user_id'] ?? 0);
+             if ($remove_user_id > 0) {
+                $stmt = $conn->prepare("DELETE FROM group_members 
+                                        WHERE group_id = ? 
+                                        AND user_id = ?");
+
+                $stmt->bind_param("ii", $group_id, $remove_user_id);
+                $stmt->execute();
+             }
+
+             if ($remove_user_id === $user_id && (int)$group['created_by'] !== $user_id') {
+                    header("Location: list_groups.php");
+                    exit();
+                }
+
+        }
+
+        if ($action === 'save_changes') {
+            $new_group_name = $_POST['group_name'] ?? '';
+            if (!empty($new_group_name)) {
+                $stmt = $conn->prepare("UPDATE groups
+                                            SET group_name = ?
+                                            WHERE group_id = ?");
+                $stmt->bind_param("si", $new_group_name, $group_id);
+                $stmt->execute();
+            }
+
+            $newMembers = $_POST['new_members'] ?? '';
+                if (!empty($newMembers)) {
+                $phoneList = explode(',', $newMembers);
+                foreach ($phoneList as $phone) {
+                    $phone = trim($phone);
+                    if ($phone === '') continue;
+
+                    $lookupStmt = $conn->prepare("SELECT user_id FROM user WHERE user_phone_number = ?");
+                    $lookupStmt->bind_param("s", $phone);
+                    $lookupStmt->execute();
+                    $userRes = $lookupStmt->get_result();
+
+                    if ($uRow = $userRes->fetch_assoc()) {
+                        $member_user_id = $uRow['user_id'];
+                    } else {
+                        $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) VALUES ('Pending User', ?)");
+                        $createStmt->bind_param("s", $phone);
+                        $createStmt->execute();
+                        $member_user_id = $createStmt->insert_id;
+                    }
+
+                    $dupStmt = $conn->prepare("SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?");
+                    $dupStmt->bind_param("ii", $group_id, $member_user_id);
+                    $dupStmt->execute();
+                    if ($dupStmt->get_result()->num_rows === 0) {
+                        $insStmt = $conn->prepare("INSERT INTO group_members (group_id, user_id) VALUES (?, ?)");
+                        $insStmt->bind_param("ii", $group_id, $member_user_id);
+                        $insStmt->execute();
+                    }
+
+                }
+            }
+
+        header("Location: view_group.php?group_id=" . $group_id);
+        exit();
+            
+        }
+    }
+
+    $membersResult = null;
+    if ($group) {
+        $membersSql = "SELECT u.user_id, u.user_name, u.user_phone_number
+                        FROM group_members gm
+                        JOIN user u ON gm.user_id = u.user_id
+                        WHERE gm.group_id = ?
+                        ORDER BY u.user_name ASC";
+
+        $memStmt = $conn->prepare($membersSql);
+        $memStmt->bind_param("i", $group_id);
+        $memStmt->execute();
+        $membersResult = $memStmt->get_result();
+    }
+
+
 ?>
 
 <!DOCTYPE html>
@@ -21,39 +134,61 @@
     </head>
 
     <body>
+        <div class="fixedHeaderBar">
+            <?php include '../includes/header.php'; ?>
+            <?php include '../includes/navbar.php'; ?>
+            
+            <div class="pagetitle"> 
+                <h2>Edit group members</h2>
+            </div>
+        </div>
 
-    <?php include '../includes/header.php'; ?>
+            <main class="editGroupMainContent">
+                <div class="editGroupCard">
 
-    <?php include '../includes/navbar.php'; ?>
+                <?php if ($group): ?>
+                    <form method="POST">
+                        <label>Group Name:</label>
+                        <input type="text" name="group_name" value="<?=htmlspecialchars($group['group_name']);?>" required>
+                        <br><br>
+                        <h4>Current Group Members:</h4>
+                            <?php if ($membersResult && $membersResult->num_rows > 0): ?>
+                            <?php while ($m = $membersResult->fetch_assoc()): ?>
+                            <div class="groupMemberList">
+                                <span><?= htmlspecialchars($m['user_name']); ?> (<?= htmlspecialchars($m['user_phone_number']); ?>)</span>
+                                <button type="submit" name="action" value="remove_member" class="removeBtn" 
+                                        onclick="document.getElementById('remove_user_id').value='<?= $m['user_id']; ?>'; return confirm('Remove this member?');">
+                                        Remove</button>
+                                        </div>
+                                    <?php endwhile; ?>
+                                    <input type="hidden" id="remove_user_id" name="remove_user_id" value="">
+                                <?php else: ?>
+                                    <p>No members in this group yet.</p>
+                                <?php endif; ?>
+                                <br>
 
-        <main class="editGroupMainContent">
-            <div class="editGroupCard">
-                <h2>Edit group members</h2><br>
-                <h3>Group: Finance Team</h3>  </br>
-                
-                <form method="POST">      
-                    <h4>Current Group Members:</h4>
-                        <div class="groupMemberList">
-                            <span>Ali</span>
+                        <h4>Add new member</h4><br>
+                        <label><h6>Enter phone number:</h6></label>
+                        <div class="newOptions">
+                            <input type="tel" id="phoneInput" class="groupInput" placeholder="601112345678">
+                            <button type="button" id="addPhoneBtn" class="createGroupBtn">Add member</button>
+                            <input type="hidden" id="newMembersHidden" name="new_members" value="">
+                        </div>
+
+                        <div class="usersToAdd">
+                            <h6>Users to add to group:</h6><br>
+                            <div id="pendingMembersContainer"></div>
                             <button class="removeBtn">Remove</button>
                         </div>
-                    <br>
-                    <h4>Add new member</h4><br>
-                    <label><h6>Enter phone number:</h6></label>
-                    <input type="tel" class="groupInput" name="member" required>
-                    <button type="submit" class="createGroupBtn">Add member</button>
 
-                    <div class="usersToAdd">
-                        <h6>Users to add to group:</h6><br>
-                        <span>601112345678</span>
-                        <button class="removeBtn">Remove</button>
-                    </div>
+                        <button type="submit" name="action" value="save_changes" class="createGroupBtn">Save changes</button>
+                        <button type="submit" name="action" value="delete_group" class="removeBtn" onclick="return confirm('Delete this group?');">Delete group</button>
 
-                    <button type="submit" class="createGroupBtn">Save changes</button>
-                    <button type="submit" class="removeBtn">Delete group</button>
-
-                </form>
-            </div>
-        </main>
+                    </form>
+                <?php else: ?>
+                    <p>Group not found or you do not have permission to edit this group.</p>
+                <?php endif; ?>    
+                </div>
+            </main>
     </body>
 </html>

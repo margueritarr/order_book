@@ -10,19 +10,29 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $user_id = (int)$_SESSION['user_id'];
 
-    $group_name = $_POST['group_name'];
+    if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-    $sql = "INSERT INTO groups (group_name, created_by)
-            VALUES (?, 1)";
+        $group_name = $_POST['group_name'];
+        
+        if (!empty($group_name)) {
+            $sql = "INSERT INTO groups (group_name, created_by, group_status)
+                VALUES (?, ?,'Active')";
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("s", $group_name);
-    $stmt->execute();
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("si", $group_name, $user_id);
+            $stmt->execute();
 
-    echo "Group created successfully.";
-}
+            $new_group_id = $stmt->insert_id;
+
+            echo "Group created successfully.";
+
+            header("Location: edit_group.php?group_id=" . $new_group_id);
+            exit();
+        }
+        
+    }
 
 ?>
 

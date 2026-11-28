@@ -121,6 +121,13 @@ main.ordersDetailsMainContent {
     margin: 20px;
 }
 
+main.viewGroupMainContent {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin: 20px;
+}
 
 main.reportMainContent{
     justify-content: center;
@@ -394,6 +401,8 @@ header{
 }
 
 .orderCard {
+    display: flex;
+    flex-direction: column;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
@@ -406,7 +415,10 @@ header{
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     width: 250px;
+}
 
+.orderCard .viewBtn {
+    margin-top: auto;
 }
 
 .orderCard:hover {
@@ -486,6 +498,8 @@ header{
 }
 
 .pastOrderCard {
+    display: flex;
+    flex-direction: column;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 12px;
     font-weight: bold;
@@ -507,6 +521,11 @@ header{
     border: 2px solid var(--green-500);
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
+
+.pastOrderCard .viewBtn {
+    margin-top: auto;
+}
+
 
 
 
@@ -716,20 +735,33 @@ header{
     border: 2px solid var(--green-400);
 }
 
+.groupsCards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
 .groupCard {
+    display: flex;
+    flex-direction: column;
     background-color: var(--yellow-offwhite);
     border-radius: 10px;
     padding: 15px;
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     width: 250px;
-
 }
 
-.groupsCards {
+.groupActions {
+    margin-top: auto;
     display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
+    /* flex-wrap: nowrap; */
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    align-content: stretch;
+    
+    
 }
 
 .groupCard:hover {
@@ -787,7 +819,6 @@ header{
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     width: 250px;
-
 }
 
 .memberCard {
@@ -825,6 +856,7 @@ header{
     text-align: left;
     padding-left: 10px;
     padding-bottom: 10px;
+    /* style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; */
 }
 
 .removeBtn {

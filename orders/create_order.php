@@ -9,10 +9,18 @@
     
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
+    $user_id  = (int)$_SESSION['user_id'];
 
-    $groups = $conn->query(
-        "SELECT * FROM groups
-            WHERE group_status = 'Active'");
+    $groups = $conn->prepare("SELECT DISTINCT g.* 
+                                FROM groups
+                                LEFT JOIN group_members gm 
+                                    ON g.group_id = gm.group_id
+                                WHERE group_status = 'Active'
+                                    AND (g.created_by = ? OR gm.user_id = ?)
+                                ORDER BY g.group_name ASC");
+    $groupStmt->bind_param("ii",$user_id,$user_id);
+    $groupStmt->execute();
+    $groups = $groupStmt->get_result();
 
 
     // new order input
