@@ -9,6 +9,8 @@
 
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
+
+    $order_id = $_GET['order_id'] ?? 0;
     
 ?>
 
@@ -33,7 +35,7 @@
 
             <main class=ordersDetailsMainContent>
                 <div class="ordersDetailsCards">
-                    <?php include ROOT_PATH . '../includes/order_details_card.php'; ?>
+                    <?php include ROOT_PATH . '/includes/order_details_card.php'; ?>
                 </div>
 
             </main>

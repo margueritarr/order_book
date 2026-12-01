@@ -8,15 +8,18 @@
 
     require_once __DIR__ . '/../includes/db.php';
 
-    $order_id = $_GET['order_id'] ?? 0;
+    $order_id = (int)($_GET['order_id'] ?? 0); 
+    $user_id = (int)$_SESSION['user_id'];
+    
 
     if ($order_id > 0) {
         $sql = "UPDATE orders
             SET order_status = 'Deleted'
-            WHERE order_id = ?";
+            WHERE order_id = ?
+             AND order_owner = ?";
 
         $stmt = $conn->prepare($sql);
-        $stmt->bind_param("i", $order_id);
+        $stmt->bind_param("ii", $order_id, $user_id);
         $stmt->execute();
         $stmt->close();
     }

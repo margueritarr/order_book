@@ -10,20 +10,19 @@
 
     $order_id = (int)($_GET['order_id'] ?? 0);
     $user_id  = (int)$_SESSION['user_id'];
+    $error_message = "";
+
+    $order = getOrderIfAllowed($conn, $order_id, $user_id);
 
     // add, update, or delete Item
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST'  && $order && $order['order_status'] === 'Active') {
         $action        = $_POST['action'] ?? '';
         $order_item_id = (int)($_POST['order_item_id'] ?? 0);
 
         if ($action === 'add') {
             $option_id   = !empty($_POST['option_id']) ? (int)$_POST['option_id'] : null;
-            $custom_item = !empty(trim($_POST['custom_item'])) ? trim($_POST['custom_item']) : null;
+            $custom_item = !empty(trim($_POST['custom_item'])) ? trim($_POST['custom_item'] ?? '') : null;
             $quantity    = max(1, (int)($_POST['quantity'] ?? 1));
-
-            if (!empty($option_id)) {
-                $custom_item = null;
-            }
 
             // only allow one order submission - option selection or custom item
             if (!empty($option_id) && !empty($custom_item)) {
@@ -31,90 +30,150 @@
             } elseif (empty($option_id) && empty($custom_item)) {
                 $error_message = "Please select a preset option or enter a custom item.";
             } else {
+            
             }
 
-            // check whether user has a user_order record for this order
-            $uoSql = "SELECT user_order_id FROM user_order WHERE order_id = ? AND order_user = ?";
-            $uoStmt = $conn->prepare($uoSql);
-            $uoStmt->bind_param("ii", $order_id, $user_id);
-            $uoStmt->execute();
-            $uoResult = $uoStmt->get_result();
+            if (empty($error_message)) {
+                // check whether user has a user_order record for this order
+                $uoSql = "SELECT user_order_id FROM user_order WHERE order_id = ? AND order_user = ?";
+                $uoStmt = $conn->prepare($uoSql);
+                $uoStmt->bind_param("ii", $order_id, $user_id);
+                $uoStmt->execute();
+                $uoResult = $uoStmt->get_result();
 
-            if ($uoRow = $uoResult->fetch_assoc()) {
-                $user_order_id = $uoRow['user_order_id'];
-            } else {
-                $insUoSql = "INSERT INTO user_order (order_id, order_user) VALUES (?, ?)";
-                $insUoStmt = $conn->prepare($insUoSql);
-                $insUoStmt->bind_param("ii", $order_id, $user_id);
-                $insUoStmt->execute();
-                $user_order_id = $insUoStmt->insert_id;
-            }
+                if ($uoRow = $uoResult->fetch_assoc()) {
+                    $user_order_id = $uoRow['user_order_id'];
 
-            // insert new item
-            if (!empty($option_id) || !empty($custom_item)) {
-                $insItemSql = "INSERT INTO order_items (user_order_id, option_id, custom_item, order_quantity) VALUES (?, ?, ?, ?)";
-                $insItemStmt = $conn->prepare($insItemSql);
-                $insItemStmt->bind_param("iisi", $user_order_id, $option_id, $custom_item, $quantity);
-                $insItemStmt->execute();
+                    // reset participation to active if adding a user that opted out
+                    $resetStmt = $conn->prepare("UPDATE user_order 
+                                                    SET participation_status = 'Active' 
+                                                    WHERE user_order_id = ?");
+                    $resetStmt->bind_param("i", $user_order_id);
+                    $resetStmt->execute();
+
+                } elseif  ((int)$order['order_owner'] === $user_id) {
+                    $insUoSql = "INSERT INTO user_order (order_id, order_user, participation_status) VALUES (?, ?, 'Active')";
+                    $insUoStmt = $conn->prepare($insUoSql);
+                    $insUoStmt->bind_param("ii", $order_id, $user_id);
+                    $insUoStmt->execute();
+                    $user_order_id = $insUoStmt->insert_id;
+                } else {
+                        header("Location: list_orders.php");
+                        exit();
+                }
+
+                // insert new item
+                if (!empty($option_id) || !empty($custom_item)) {
+                    $insItemSql = "INSERT INTO order_items (user_order_id, option_id, custom_item, order_quantity) VALUES (?, ?, ?, ?)";
+                    $insItemStmt = $conn->prepare($insItemSql);
+                    $insItemStmt->bind_param("iisi", $user_order_id, $option_id, $custom_item, $quantity);
+                    $insItemStmt->execute();
+
+                header("Location: edit_my_order.php?order_id=" . $order_id);
+                exit();
+                }
             }
+            
 
         } elseif ($action === 'update' && $order_item_id > 0) {
             $option_id   = !empty($_POST['option_id']) ? (int)$_POST['option_id'] : null;
-            $custom_item = !empty(trim($_POST['custom_item'])) ? trim($_POST['custom_item']) : null;
+            $custom_item = !empty(trim($_POST['custom_item'] ?? '')) ? trim($_POST['custom_item'] ?? '') : null;
             $quantity    = max(1, (int)($_POST['quantity'] ?? 1));
 
-            if (!empty($option_id)) {
-                $custom_item = null;
+            if (!empty($option_id) && !empty($custom_item)) {
+                $error_message = "Please choose either a preset option OR enter a custom item, not both.";
+            } elseif (empty($option_id) && empty($custom_item)) {
+                $error_message = "Please select a preset option or enter a custom item.";
+            }
+            
+            if (empty($error_message)) {
+                $updSql = "UPDATE order_items oi
+                            JOIN user_order uo 
+                                ON oi.user_order_id = uo.user_order_id
+                            SET oi.option_id = ?, oi.custom_item = ?, oi.order_quantity = ?
+                            WHERE oi.order_item_id = ? 
+                                AND uo.order_user = ?";
+                $updStmt = $conn->prepare($updSql);
+                $updStmt->bind_param("isiii", $option_id, $custom_item, $quantity, $order_item_id, $user_id);
+                $updStmt->execute();
+
+                header("Location: edit_my_order.php?order_id=" . $order_id);
+                exit();
+            }
+        
+        } elseif ($action === 'delete' && $order_item_id > 0) {
+            // Delete the specific item (verified against user_id and order_id)
+            $delItemSql = "DELETE oi FROM order_items oi
+                           JOIN user_order uo ON oi.user_order_id = uo.user_order_id
+                           WHERE oi.order_item_id = ? AND uo.order_user = ? AND uo.order_id = ?";
+            $delItemStmt = $conn->prepare($delItemSql);
+            $delItemStmt->bind_param("iii", $order_item_id, $user_id, $order_id);
+            $delItemStmt->execute();
+
+            header("Location: edit_my_order.php?order_id=" . $order_id);
+            exit();
+
+        } elseif ($action === 'opt_out') {
+            // if user opts out, delete items this user submitted for this order
+            $delItemsSql = "DELETE oi FROM order_items oi
+                            JOIN user_order uo ON oi.user_order_id = uo.user_order_id
+                            WHERE uo.order_id = ? AND uo.order_user = ?";
+            $delItemsStmt = $conn->prepare($delItemsSql);
+            $delItemsStmt->bind_param("ii", $order_id, $user_id);
+            $delItemsStmt->execute();
+
+            //update user_order status to 'Opted Out' or insert as 'Opted Out' if they weren't in user_order yet
+            $checkUo = $conn->prepare("SELECT user_order_id FROM user_order WHERE order_id = ? AND order_user = ?");
+            $checkUo->bind_param("ii", $order_id, $user_id);
+            $checkUo->execute();
+
+            if ($checkUo->get_result()->num_rows > 0) {
+                $optOutStmt = $conn->prepare("UPDATE user_order 
+                                                SET participation_status = 'Opted Out' 
+                                                WHERE order_id = ? 
+                                                AND order_user = ?");
+                $optOutStmt->bind_param("ii", $order_id, $user_id);
+                $optOutStmt->execute();
+            } else {
+                $insOptOut = $conn->prepare("INSERT INTO user_order (order_id, order_user, participation_status) 
+                                            VALUES (?, ?, 'Opted Out')");
+                $insOptOut->bind_param("ii", $order_id, $user_id);
+                $insOptOut->execute();
             }
 
-            $updSql = "UPDATE order_items oi
-                       JOIN user_order uo ON oi.user_order_id = uo.user_order_id
-                       SET oi.option_id = ?, oi.custom_item = ?, oi.order_quantity = ?
-                       WHERE oi.order_item_id = ? AND uo.order_user = ?";
-            $updStmt = $conn->prepare($updSql);
-            $updStmt->bind_param("isiii", $option_id, $custom_item, $quantity, $order_item_id, $user_id);
-            $updStmt->execute();
+            // redirect to order_details
+            header("Location: order_details.php?order_id=" . $order_id);
+            exit();
+        }
+    }
+    
+    // retrieve preset options and user's submitted items only if $order is authorized
+    $presetOptions = [];
+    $myItemsResult = null;
 
-        } elseif ($action === 'delete' && $order_item_id > 0) {
-            $delSql = "DELETE oi FROM order_items oi
-                       JOIN user_order uo ON oi.user_order_id = uo.user_order_id
-                       WHERE oi.order_item_id = ? AND uo.order_user = ?";
-            $delStmt = $conn->prepare($delSql);
-            $delStmt->bind_param("ii", $order_item_id, $user_id);
-            $delStmt->execute();
+    // if user has authorised access to order
+     if ($order) {
+        // retrieve preset options by owner
+        $optionsSql = "SELECT option_id, option_name FROM order_options WHERE order_id = ?";
+        $optStmt = $conn->prepare($optionsSql);
+        $optStmt->bind_param("i", $order_id);
+        $optStmt->execute();
+        $optionsResult = $optStmt->get_result();
+        $presetOptions = [];
+        while ($opt = $optionsResult->fetch_assoc()) {
+            $presetOptions[] = $opt;
         }
 
-        header("Location: order_details.php?order_id=" . $order_id);
-        exit();
-    }
-
-    // retrieve order information
-    $orderSql = "SELECT order_title, shop_name FROM orders WHERE order_id = ?";
-    $stmt = $conn->prepare($orderSql);
-    $stmt->bind_param("i", $order_id);
-    $stmt->execute();
-    $order = $stmt->get_result()->fetch_assoc();
-
-    // retrieve preset options by owner
-    $optionsSql = "SELECT option_id, option_name FROM order_options WHERE order_id = ?";
-    $optStmt = $conn->prepare($optionsSql);
-    $optStmt->bind_param("i", $order_id);
-    $optStmt->execute();
-    $optionsResult = $optStmt->get_result();
-    $presetOptions = [];
-    while ($opt = $optionsResult->fetch_assoc()) {
-        $presetOptions[] = $opt;
-    }
-
-    // retrieve user's submitted orders for amendment/update
-    $myItemsSql = "SELECT oi.order_item_id, oi.option_id, oi.custom_item, oi.order_quantity
-                   FROM order_items oi
-                   JOIN user_order uo ON oi.user_order_id = uo.user_order_id
-                   WHERE uo.order_id = ? AND uo.order_user = ?";
-    $myStmt = $conn->prepare($myItemsSql);
-    $myStmt->bind_param("ii", $order_id, $user_id);
-    $myStmt->execute();
-    $myItemsResult = $myStmt->get_result();
+        // retrieve user's submitted orders for amendment/update
+        $myItemsSql = "SELECT oi.order_item_id, oi.option_id, oi.custom_item, oi.order_quantity
+                    FROM order_items oi
+                    JOIN user_order uo ON oi.user_order_id = uo.user_order_id
+                    WHERE uo.order_id = ? AND uo.order_user = ?";
+        $myStmt = $conn->prepare($myItemsSql);
+        $myStmt->bind_param("ii", $order_id, $user_id);
+        $myStmt->execute();
+        $myItemsResult = $myStmt->get_result();
+     }
 ?>
 
 <!DOCTYPE html>
@@ -196,6 +255,7 @@
 
                     <div class="centerAlignBtn">
                         <button type="submit" name="action" value="add" class="createOrderBtn">Add Item</button>
+                        <button type="submit" name="action" value="opt_out" class="createOrderBtn">Opt Out of Order</button>
                     </div>
                 </form>
                 <div class="centerAlignBtn">                    

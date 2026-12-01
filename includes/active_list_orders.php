@@ -1,6 +1,17 @@
 <?php
     $user_id = $_SESSION['user_id'];
 
+    //for filter bar
+    $ownerFilter = $ownerFilter ?? ($_GET['owner'] ?? 'all');
+
+    // classify all, mine and others filter
+    $ownerWhere = "(o.order_owner = ? OR EXISTS (SELECT 1 FROM user_order uo_chk WHERE uo_chk.order_id = o.order_id AND uo_chk.order_user = ?))";
+    if ($ownerFilter === 'mine') {
+        $ownerWhere = "o.order_owner = ? AND ? IS NOT NULL";
+    } elseif ($ownerFilter === 'others') {
+        $ownerWhere = "o.order_owner != ? AND EXISTS (SELECT 1 FROM user_order uo_chk WHERE uo_chk.order_id = o.order_id AND uo_chk.order_user = ?)";
+    }
+
     $activeOrdersSql = "
     SELECT o.order_id,
             o.order_title,
@@ -14,7 +25,9 @@
 
             u.user_name AS owner_name,
 
-            GROUP_CONCAT(u2.user_name SEPARATOR', ') AS participant_name
+            uo_me.participation_status,
+
+            GROUP_CONCAT(DISTINCT u2.user_name ORDER BY u2.user_name ASC SEPARATOR', ') AS participant_name
             
     FROM orders o
     
@@ -23,6 +36,9 @@
     
     LEFT JOIN user u
         ON o.order_owner = u.user_id
+    
+    LEFT JOIN user_order uo_me
+        ON o.order_id = uo_me.order_id AND uo_me.order_user = ?
         
     LEFT JOIN user_order uo
         ON o.order_id = uo.order_id
@@ -30,11 +46,7 @@
     LEFT JOIN user u2
         ON uo.order_user = u2.user_id
         
-    WHERE (
-            o.order_owner = ?
-            OR
-            uo.order_user = ?
-            )   
+   WHERE $ownerWhere
     
     AND o.order_status = 'Active'
     
@@ -46,13 +58,14 @@
                 o.shop_name,
                 o.order_status,
                 g.group_name,
-                u.user_name
+                u.user_name,
+                uo_me.participation_status
     
     ORDER BY o.order_date ASC";
 
     $stmt = $conn->prepare($activeOrdersSql);
 
-    $stmt->bind_param("ii",$user_id,$user_id);
+    $stmt->bind_param("iii",$user_id, $user_id, $user_id);
 
     $stmt->execute();
 
@@ -62,19 +75,26 @@
 
 
     <div class="ordersCards">
-        <?php if ($activeOrders && $activeOrders->num_rows > 0) {?>
-        <?php while($order = $activeOrders->fetch_assoc()) { ?>
-            <div class="orderCard">
-                <p class="statusOpen"><?= $order['order_status'] ?? 'NA'; ?></p>    
-                <h4><?= $order['order_title'] ?? 'None'; ?></h4>
-                <p><strong>Shop: </strong><?= $order['shop_name'] ?? 'None'; ?></p>
-                <p><strong>Date: </strong><?= $order['order_date'] ?? 'None'; ?></p>
-                <p><strong>Closes: </strong><?= $order['order_close'] ?? 'None'; ?></p>
-                <p><strong>Owner: </strong><?= $order['owner_name'] ?? 'None'; ?></p>
-                <p><strong>Members: </strong><?= $order['participant_name'] ?? 'None'; ?></p>
+        <?php if ($activeOrders && $activeOrders->num_rows > 0):?>
+            <?php while($order = $activeOrders->fetch_assoc()): ?>
+                <div class="orderCard">
+                    <p class="statusOpen"><?= htmlspecialchars($order['order_status'] ?? 'NA'); ?></p>    
 
-                <a href="<?= BASE_URL; ?>/orders/order_details.php?order_id=<?=$order['order_id'];?>" class="viewBtn"> View Order </a>
-            </div>
-        <?php } ?>
-        <?php } ?>
+                    <?php if (($order['participation_status'] ?? '') === 'Opted Out'): ?>
+                        <p class="statusOptedOut">Opted Out</p>
+                    <?php endif; ?>
+
+                    <h4><?= htmlspecialchars($order['order_title'] ?? 'None'); ?></h4>
+                    <p><strong>Shop: </strong><?= htmlspecialchars($order['shop_name'] ?? 'None'); ?></p>
+                    <p><strong>Date: </strong><?= htmlspecialchars($order['order_date'] ?? 'None'); ?></p>
+                    <p><strong>Closes: </strong><?= htmlspecialchars($order['order_close'] ?? 'None'); ?></p>
+                    <p><strong>Owner: </strong><?= htmlspecialchars($order['owner_name'] ?? 'None'); ?></p>
+                    <p><strong>Members: </strong><?= htmlspecialchars($order['participant_name'] ?? 'None'); ?></p>
+
+                    <a href="<?= BASE_URL; ?>/orders/order_details.php?order_id=<?=$order['order_id'];?>" class="viewBtn"> View Order </a>
+                </div>
+            <?php endwhile; ?>
+        <?php else: ?>
+            <h6>No upcoming orders found.</h6>
+        <?php endif; ?>
     </div>

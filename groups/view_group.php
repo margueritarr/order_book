@@ -10,45 +10,54 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
 
-    $groups = $conn->query("SELECT * FROM groups");
-
     $group_id = $_GET['group_id'] ?? '';
     $user_id  = (int)$_SESSION['user_id'];
-
-    $sql = "SELECT DISTINCT
-            g.group_name,
-            u.user_name
-
-            FROM groups g
-
-            JOIN group_members gm
-            ON g.group_id = gm.group_id
-
-            LEFT JOIN user u
-            ON gm.user_id = u.user_id
-
-            WHERE g.group_id = ?
-                AND g.group_status = 'Active'
-                AND (g.created_by = ? OR gm.user_id = ?)";
-
-    $group_name = '';
-
+    $group = null;
     $members = [];
+    
+    // check if user is a member of the group to pull groups that members are in
+    
+    if($group_id > 0) {
+        $checkAccess = "SELECT DISTINCT g.*,
+                                        u.user_name AS owner_name
+                            
+                            FROM groups g
 
-        if(!empty($group_id)){
+                            LEFT JOIN user u
+                                ON g.created_by = u.user_id
 
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("iii",
-                                $group_id,
-                                $user_id,
-                                $user_id);
-            $stmt->execute();
-            $result = $stmt->get_result();
+                            LEFT JOIN group_members gm 
+                                ON g.group_id = gm.group_id
 
-            while($row = $result->fetch_assoc()){$group_name = $row['group_name'];
-                                                    $members[] = $row['user_name'];
-                                                    }
+                            WHERE g.group_id = ? 
+                                AND g.group_status = 'Active' 
+                                AND (g.created_by = ? 
+                                OR gm.user_id = ?)";
+
+        $checkAccessStmt = $conn->prepare($checkAccess);
+        $checkAccessStmt->bind_param('iii',$group_id,$user_id,$user_id);
+        $checkAccessStmt->execute();
+        $group = $checkAccessStmt->get_result()->fetch_assoc();                        
+    }
+
+    
+
+    if ($group) {
+        $memStmt = $conn->prepare("SELECT u.*
+                                    FROM group_members gm
+                                    JOIN user u 
+                                        ON gm.user_id = u.user_id
+                                    WHERE gm.group_id = ?
+                                    ORDER BY u.user_name ASC
+        ");
+        $memStmt->bind_param("i", $group_id);
+        $memStmt->execute();
+        $result = $memStmt->get_result();
+
+        while ($row = $result->fetch_assoc()) {
+            $members[] = $row;
         }
+    }
 
 ?>
 
@@ -72,18 +81,25 @@
         
         <main class="viewGroupMainContent"> 
             <div class="viewGroupCard">
-            <h4><?= $group_name; ?></h4>
+            
+            <?php if ($group): ?>
+
+            <h4><strong>Group name: </strong><?= htmlspecialchars($group['group_name']);?></h4><br>
+            <h4><strong>Owner: </strong><?= htmlspecialchars($group['owner_name']); ?></h4><br>
 
                 <div class="groupMembers">
+                    <h4>Members:</h4>
+                    <?php if (!empty($members)): ?>
 
-                    <?php foreach($members as $member){ ?>
+                        <?php foreach($members as $member): ?>
+                            <div class="memberCard">
+                                <h6> <?= htmlspecialchars($member['user_name']); ?> [ <?= htmlspecialchars($member['user_phone_number']); ?> ]</h6>
+                            </div>
+                        <?php endforeach; ?>
 
-                        <div class="memberCard">
-                            <?= $member; ?>
-                        </div>
-
-                    <?php } ?>
-
+                    <?php else: ?>
+                        <h6>No members in group.</h6>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -92,9 +108,11 @@
             <div class="groupActions">                
                 <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
                 <a href="delete_group.php?group_id=<?= $group_id; ?>" class="removeBtn"> Delete Group</a>
-                <a href="../orders/create_order.php" class="createOrderBtn"> Create New Order </a>
+                <a href="../orders/create_order.php?group_id=<?= $group_id; ?>" class="createOrderBtn"> Create New Order </a>
             </div>
-
+            <?php else: ?>
+                <p>Group not found or you do not have access to view it.</p>
+            <?php endif; ?>
         </main>
 
     </body>

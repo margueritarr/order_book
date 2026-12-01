@@ -3,10 +3,10 @@
     
     <p class="welcomeMsg">
         Welcome, 
-        <?= $_SESSION['user_name'];?>!
+        <?= htmlspecialchars($_SESSION['user_name']);?>!
     </p>
 
-    <a href="/order_book/logout.php" class = "logoutBtn">Logout</a>
+    <a href="<?= BASE_URL; ?>/logout.php" class = "logoutBtn">Logout</a>
     
     
 </header>

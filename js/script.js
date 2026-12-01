@@ -22,16 +22,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
-// create_order.php
-// order options dynamic show new 
+// create_order.php - order options appear in container before form submission
 
 document.addEventListener("DOMContentLoaded", () => {
     const optionInput = document.getElementById("optionInput");
-    const addOptionBtn = document.getElementById("addOptionBtn");
     const optionsContainer = document.getElementById("optionsContainer");
     const hiddenOptionsInput = document.getElementById("newOptions");
 
-    if (optionInput && addOptionBtn && optionsContainer && hiddenOptionsInput) {
+    if (optionInput && optionsContainer && hiddenOptionsInput) {
         let optionsArray = [];
 
         // sync array to hidden input to receive options in PHP
@@ -84,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderOptions();
         }
 
-        addOptionBtn.addEventListener("click", addOption);
+        
 
         // press enter to submit new option
         optionInput.addEventListener("keydown", (e) => {
@@ -104,14 +102,13 @@ document.addEventListener("DOMContentLoaded", () => {
 //order_details_card.php
 
 const optionButtons = document.querySelectorAll(".optionBtn");
-const selectedOptionInput = document.getElementById("selected_option_id");
 
-if (optionButtons.length > 0 && selectedOptionInput) {
+if (optionButtons.length > 0 ) {
     optionButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
             optionButtons.forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
-            selectedOptionInput.value = btn.dataset.optionId;
+            
         });
     });
 }
@@ -157,4 +154,110 @@ document.addEventListener("DOMContentLoaded", () => {
         select.addEventListener("change", syncInputs);
         customInput.addEventListener("input", syncInputs);
     });
+});
+
+// edit_group.php - phone number input appears in container before form submission
+// create_order.php - phone number input appears in container before form submission
+
+document.addEventListener("DOMContentLoaded", () => {
+    const phoneInput = document.getElementById("phoneInput");
+    const addPhoneBtn = document.getElementById("addPhoneBtn");
+    const pendingContainer = document.getElementById("pendingMembersContainer");
+    const hiddenPhonesInput = document.getElementById("newMembersHidden");
+
+    if (phoneInput && addPhoneBtn && pendingContainer && hiddenPhonesInput) {
+        let phonesArray = [];
+
+        function renderPhones() {
+            hiddenPhonesInput.value = phonesArray.join(",");
+            pendingContainer.innerHTML = "";
+
+            if (phonesArray.length === 0) {
+                pendingContainer.innerHTML = "<p>No new numbers queued.</p>";
+                return;
+            }
+
+            phonesArray.forEach((phone, index) => {
+                const row = document.createElement("div");
+                row.className = "orderOptions";
+
+                const span = document.createElement("span");
+                span.textContent = phone;
+
+                const removeBtn = document.createElement("button");
+                removeBtn.type = "button";
+                removeBtn.className = "removeBtn";
+                removeBtn.textContent = "Remove";
+                removeBtn.addEventListener("click", () => {
+                    phonesArray.splice(index, 1);
+                    renderPhones();
+                });
+
+                row.appendChild(span);
+                row.appendChild(removeBtn);
+                pendingContainer.appendChild(row);
+            });
+        }
+
+        addPhoneBtn.addEventListener("click", () => {
+            const val = phoneInput.value.replace(/,/g, "").trim();
+            if (val !== "" && !phonesArray.includes(val)) {
+                phonesArray.push(val);
+                phoneInput.value = "";
+                phoneInput.focus();
+                renderPhones();
+            }
+        });
+
+        renderPhones();
+    }
+});
+
+
+document.addEventListener("DOMContentLoaded", () => {
+    const copyBtn = document.getElementById("copyReportBtn");
+    const headerData = document.getElementById("reportHeaderData");
+    const feedback = document.getElementById("copyFeedback");
+
+    if (copyBtn && headerData) {
+        copyBtn.addEventListener("click", () => {
+            const shop = headerData.dataset.shop;
+            const title = headerData.dataset.title;
+            const date = headerData.dataset.date;
+            const owner = headerData.dataset.owner;
+            const group = headerData.dataset.group;
+
+            let text = `*${shop} - ${title}*\n`;
+            text += `Date: ${date}\n`;
+            text += `Owner: ${owner}\n`;
+            if (group && group !== "-") {
+                text += `Group: ${group}\n`;
+            }
+            text += `\n*Order Summary:*\n`;
+
+            const rows = document.querySelectorAll("#reportSummaryTable .summaryRow");
+            if (rows.length > 0) {
+                rows.forEach((row) => {
+                    const name = row.querySelector(".itemName").textContent.trim();
+                    const qty = row.querySelector(".itemQty").textContent.trim();
+                    text += `- ${name} x${qty}\n`;
+                });
+                const totalEl = document.getElementById("grandTotalQty");
+                if (totalEl) {
+                    text += `\n*Total Items: ${totalEl.textContent.trim()}*`;
+                }
+            } else {
+                text += `No items ordered yet.`;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                if (feedback) {
+                    feedback.style.display = "block";
+                    setTimeout(() => {
+                        feedback.style.display = "none";
+                    }, 3000);
+                }
+            });
+        });
+    }
 });

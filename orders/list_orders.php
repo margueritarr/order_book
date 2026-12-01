@@ -32,9 +32,7 @@
                     <div class = "filterHeader">
                         
                         <div class = "filterBar">
-                            <button class = "filterBtn">All</button>    
-                            <button class = "filterBtn">Owned by me</button>
-                            <button class = "filterBtn">Owned by others</button>
+                            <?php include ROOT_PATH . '/includes/filter_bar.php'; ?>
                         </div>
                         <a href="/order_book/orders/create_order.php" class="createOrderBtn"> Create New Order </a>
                         
@@ -44,17 +42,17 @@
         <main class="mainContent">
             <div>
                 <h3>Upcoming Orders</h3>
-                <?php include ROOT_PATH . '../includes/active_list_orders.php'; ?>
+                <?php include ROOT_PATH . '/includes/active_list_orders.php'; ?>
             </div>
 
             <div>
                 <h3>Past Orders</h3>
-                <?php include ROOT_PATH . '../includes/closed_list_orders.php'; ?>
+                <?php include ROOT_PATH . '/includes/closed_list_orders.php'; ?>
             </div>
 
         </main>
 
-    <script src="js/script.js"></script>
+    <script src="../js/script.js"></script>
 
     </body>
 </html>

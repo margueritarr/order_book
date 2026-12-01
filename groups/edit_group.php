@@ -52,7 +52,7 @@
                 $stmt->execute();
              }
 
-             if ($remove_user_id === $user_id && (int)$group['created_by'] !== $user_id') {
+             if ($remove_user_id === $user_id && (int)$group['created_by'] !== $user_id) {
                     header("Location: list_groups.php");
                     exit();
                 }
@@ -72,8 +72,9 @@
             $newMembers = $_POST['new_members'] ?? '';
                 if (!empty($newMembers)) {
                 $phoneList = explode(',', $newMembers);
-                foreach ($phoneList as $phone) {
-                    $phone = trim($phone);
+                foreach ($phoneList as $rawPhone) {
+                    $phone = normalizePhone($rawPhone);
+                        if ($phone === false) continue;
                     if ($phone === '') continue;
 
                     $lookupStmt = $conn->prepare("SELECT user_id FROM user WHERE user_phone_number = ?");
@@ -84,7 +85,7 @@
                     if ($uRow = $userRes->fetch_assoc()) {
                         $member_user_id = $uRow['user_id'];
                     } else {
-                        $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) VALUES ('Pending User', ?)");
+                        $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) VALUES ('Pending Username', ?)");
                         $createStmt->bind_param("s", $phone);
                         $createStmt->execute();
                         $member_user_id = $createStmt->insert_id;
@@ -147,27 +148,12 @@
                 <div class="editGroupCard">
 
                 <?php if ($group): ?>
-                    <form method="POST">
-                        <label>Group Name:</label>
+                    <form method="POST" class="editGroupForm">
+                        <label><h4>Group Name:</h4></label>
                         <input type="text" name="group_name" value="<?=htmlspecialchars($group['group_name']);?>" required>
                         <br><br>
-                        <h4>Current Group Members:</h4>
-                            <?php if ($membersResult && $membersResult->num_rows > 0): ?>
-                            <?php while ($m = $membersResult->fetch_assoc()): ?>
-                            <div class="groupMemberList">
-                                <span><?= htmlspecialchars($m['user_name']); ?> (<?= htmlspecialchars($m['user_phone_number']); ?>)</span>
-                                <button type="submit" name="action" value="remove_member" class="removeBtn" 
-                                        onclick="document.getElementById('remove_user_id').value='<?= $m['user_id']; ?>'; return confirm('Remove this member?');">
-                                        Remove</button>
-                                        </div>
-                                    <?php endwhile; ?>
-                                    <input type="hidden" id="remove_user_id" name="remove_user_id" value="">
-                                <?php else: ?>
-                                    <p>No members in this group yet.</p>
-                                <?php endif; ?>
-                                <br>
-
-                        <h4>Add new member</h4><br>
+                        
+                        <h4>Add New Member:</h4>
                         <label><h6>Enter phone number:</h6></label>
                         <div class="newOptions">
                             <input type="tel" id="phoneInput" class="groupInput" placeholder="601112345678">
@@ -178,17 +164,35 @@
                         <div class="usersToAdd">
                             <h6>Users to add to group:</h6><br>
                             <div id="pendingMembersContainer"></div>
-                            <button class="removeBtn">Remove</button>
                         </div>
 
-                        <button type="submit" name="action" value="save_changes" class="createGroupBtn">Save changes</button>
-                        <button type="submit" name="action" value="delete_group" class="removeBtn" onclick="return confirm('Delete this group?');">Delete group</button>
+                        <h4>Current Group Members:</h4>
+                            <?php if ($membersResult && $membersResult->num_rows > 0): ?>
+                                <?php while ($m = $membersResult->fetch_assoc()): ?>
+                                    <div class="groupMemberList">
+                                        <span><?= htmlspecialchars($m['user_name']); ?> (<?= htmlspecialchars($m['user_phone_number']); ?>)</span>
+                                        <button type="submit" name="action" value="remove_member" class="removeBtn" 
+                                                onclick="document.getElementById('remove_user_id').value='<?= $m['user_id']; ?>'; return confirm('Remove this member?');">
+                                                Remove</button>
+                                    </div>                 
+                                <?php endwhile; ?>
+                                    <input type="hidden" id="remove_user_id" name="remove_user_id" value="">
+                            <?php else: ?>
+                                <p>No members in this group yet.</p>
+                            <?php endif; ?>
+                            <br>
+                            
 
+                        <div class="editGroupActions">            
+                            <button type="submit" name="action" value="save_changes" class="createGroupBtn">Save changes</button>
+                            <button type="submit" name="action" value="delete_group" class="removeBtn" onclick="return confirm('Delete this group?');">Delete group</button>
+                        </div>
                     </form>
                 <?php else: ?>
                     <p>Group not found or you do not have permission to edit this group.</p>
                 <?php endif; ?>    
                 </div>
             </main>
+            <script src="../js/script.js"></script>
     </body>
 </html>

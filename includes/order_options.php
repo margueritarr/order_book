@@ -14,7 +14,7 @@
     <?php if ($optionsResult && $optionsResult->num_rows > 0) { ?>
         <?php while ($opt = $optionsResult->fetch_assoc()) { ?>
             <div class="optionBox" data-option-id="<?= $opt['option_id']; ?>">
-                <?= $opt['option_name']; ?>
+                <?= htmlspecialchars($opt['option_name']); ?>
             </div>
         <?php } ?>
     <?php } else { ?>

@@ -24,15 +24,16 @@
 
 ?>
 
-<div class = "loginForm">
-    <form id = loginForm action='login_process.php' method="POST">
-        <input type = "tel" id="loginPhoneNo" name="phone" placeholder="60xx xxxx xxxx">
+<div class="loginForm">
+    <form id="loginForm" action="login_process.php" method="POST">
+        <input type="tel" id="loginPhoneNo" name="phone" placeholder="601112345678"
+               pattern="^(601|01)[0-9]{8,9}$" minlength="10" maxlength="12" inputmode="numeric" required>
         <br>
-        <input type = "password" id="loginPassword" name="password" placeholder="Password">
+        <input type="password" id="loginPassword" name="password" placeholder="Password (leave blank if first time login)">
         <br>
-        <button type = "submit" id="loginBtn">Login</button>
+        <button type="submit" id="loginBtn">Login / Sign Up</button>
     </form>
-    </div>
+</div>
 
 <script src="js/script.js"></script>
 

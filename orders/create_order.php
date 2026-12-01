@@ -10,9 +10,11 @@
     // include database connection from subfolder
     require_once __DIR__ . '/../includes/db.php';
     $user_id  = (int)$_SESSION['user_id'];
+    $preselected_group = (int)($_GET['group_id'] ?? 0);
 
-    $groups = $conn->prepare("SELECT DISTINCT g.* 
-                                FROM groups
+    // retrieve groups involving logged in user as creator or group member
+    $groupStmt = $conn->prepare("SELECT DISTINCT g.* 
+                                FROM groups g
                                 LEFT JOIN group_members gm 
                                     ON g.group_id = gm.group_id
                                 WHERE group_status = 'Active'
@@ -23,7 +25,7 @@
     $groups = $groupStmt->get_result();
 
 
-    // new order input
+    // insert new order input to database
 
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
@@ -72,30 +74,83 @@
         }
     
             $stmt->execute();
-
             $order_id = $stmt->insert_id;
 
-        // add selected group members
+
+    // establish user_order for all participants - from group and individual/additional members
+    function addParticipantToOrder($conn, $order_id, $participant_id) {
+        $checkParticipant = $conn->prepare("SELECT 1 
+                                                FROM user_order 
+                                                WHERE order_id = ? 
+                                                    AND order_user = ?");
+        $checkParticipant->bind_param("ii", $order_id, $participant_id);
+        $checkParticipant->execute();
+
+        if ($checkParticipant->get_result()->num_rows === 0 ) {
+            $insertParticipantStmt =  $conn->prepare("INSERT INTO user_order (order_id,order_user)
+                                                                            VALUES (?,?)");
+            $insertParticipantStmt->bind_param("ii",$order_id, $participant_id);
+            $insertParticipantStmt->execute();
+        }
+        
+    }
+
+    // establish user_order for participants - group
     if(!empty($group_id)){
         $groupMembersSql = " SELECT user_id
                                 FROM group_members
                                 WHERE group_id = ?";
         $groupStmt = $conn->prepare($groupMembersSql);
-        $groupStmt->bind_param("i",$group_id);
+        $groupStmt->bind_param("i", $group_id);
         $groupStmt->execute();
         $groupMembers = $groupStmt->get_result();
 
         while($member = $groupMembers->fetch_assoc()) {
-            $insertParticipant = "
-                INSERT INTO user_order (
-                                    order_id,
-                                    order_user)
-                                    VALUES (?,?)";
-        $participantStmt = $conn->prepare($insertParticipant);
-        $participantStmt->bind_param("ii",$order_id,$member['user_id']);
-        $participantStmt->execute();
+            addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
         
         }
+    }
+
+      //establish user_order for participants - additional members column
+      // first check whether phone numbers in additional members is in database user table
+        
+    $additionalMembers =$_POST['new_members'] ?? '';
+
+    if(!empty($additionalMembers)){
+        $memberList = explode(',',$additionalMembers);
+        foreach($memberList as $rawPhone){
+            $phone = normalizePhone($rawPhone);
+                if ($phone === false) continue; 
+            if ($phone === '') continue;
+
+            $userLookupSql = "SELECT user_id
+                                FROM user
+                                WHERE user_phone_number = ?";
+            $lookupStmt = $conn->prepare($userLookupSql);
+            $lookupStmt->bind_param("s",$phone);
+            $lookupStmt->execute();
+            $userResult =$lookupStmt->get_result();
+
+            // if user exists in database user table, then prepare to insert into user_order
+
+            if($userRow =$userResult->fetch_assoc()){
+                $member_user_id = $userRow['user_id'];
+            }
+
+            // if user DOES NOT exists in database user table, create new user
+                else {
+                        $createUserSql = "INSERT INTO user (user_name,
+                                                            user_phone_number)
+                                            VALUES ('Pending Username', ?)";
+                        $createStmt = $conn->prepare($createUserSql);
+                        $createStmt->bind_param("s", $phone);
+                        $createStmt->execute();
+                        $member_user_id =$createStmt->insert_id;
+                }
+            
+            // add user to user_order for participant list
+            addParticipantToOrder($conn, $order_id, $member_user_id);
+        } 
     }
     
     // add options to database
@@ -103,10 +158,10 @@
             $option_list = explode(",", $options);
             foreach ($option_list as $option) {
                 $option = trim($option);
-                $optionSql =
-                "INSERT INTO order_options
-                (order_id, option_name)
-                VALUES (?, ?)";
+                if ($option === '') continue;
+
+                $optionSql = "INSERT INTO order_options (order_id, option_name)
+                                VALUES (?, ?)";
                 $optionStmt = $conn->prepare($optionSql);
                 $optionStmt->bind_param(
                     "is",
@@ -117,60 +172,7 @@
             }
         }
 
-
-    //check additional members column
-        
-    $additionalMembers =$_POST['member'] ?? '';
-
-    if(!empty($additionalMembers)){
-        $memberList = explode(',',$additionalMembers);
-        foreach($memberList as $phone){
-            $phone = trim($phone);
-            $userLookupSql = "SELECT user_id
-                                FROM user
-                                WHERE user_phone_number = ?";
-            $lookupStmt = $conn->prepare($userLookupSql);
-            $lookupStmt->bind_param("s",$phone);
-            $lookupStmt->execute();
-            $userResult =$lookupStmt->get_result();
-
-            // if user exists in database user table
-
-            if($userRow =$userResult->fetch_assoc()){
-                $user_id =
-                $userRow['user_id'];
-            }
-
-           // if user DOES NOT exists in database user table
-            else{$createUserSql = "INSERT INTO user (
-                                                    user_name,
-                                                    user_phone_number)
-                                    VALUES (
-                                            'Pending User',
-                                            ?)";
-                $createStmt = $conn->prepare($createUserSql);
-                $createStmt->bind_param("s",$phone);
-                $createStmt->execute();
-                $user_id =$createStmt->insert_id;
-            }
-
-            //include additional members to participant list for user_order table in database
-
-            $participantSql = "INSERT INTO user_order(
-                                                    order_id,
-                                                    order_user)
-
-                                            VALUES (?,?)";
-            $participantStmt =$conn->prepare($participantSql);
-            $participantStmt->bind_param("ii",$order_id,$user_id);
-            $participantStmt->execute();
-
-        }
-
-    }
-
         header("Location: order_details.php?order_id=".$order_id);
-
         exit();
 
 }
@@ -200,7 +202,7 @@
                         <form method="POST">
 
                             <h6>Owner:</h6>
-                            <h6><?= $_SESSION['user_name']; ?></h6>
+                            <h6><?= htmlspecialchars($_SESSION['user_name']); ?></h6>
                             <br>
 
                             <h6>Order Details:</h6>
@@ -215,33 +217,37 @@
                             
                             <label>Closing date and time:</label>
                             <input type="datetime-local" id="order_close" name="order_close" required>
+                            
+                            <div>
+                            <label>Group</label>
+                                <select name="group_id">
+                                    <option value="">Select Group</option>
+                                        <?php while($group = $groups->fetch_assoc()) { ?>
+                                            <option value="<?= $group['group_id']; ?>" <?= ($group['group_id'] == $preselected_group) ? 'selected' : ''; ?>>
+                                                            <?= htmlspecialchars($group['group_name']); ?></option>
+                                        <?php } ?>
+                                </select>
+                            </div>
 
                             <label>Additional Members:</label>
-                            <input type="text" id="member" name="member" placeholder="60xxxxxxxxxx"> 
-                            <div>
-                                <label>Group</label>
-                                    <select name="group_id">
-                                        <option value="">
-                                        Select Group
-                                        </option>
-                                        
-                                        <?php while($group = $groups->fetch_assoc()) { ?>
-                                        
-                                        <option value="<?= $group['group_id']; ?>">
-                                        <?= $group['group_name']; ?>
-                                        </option>
-
-                                    <?php } ?>
-
-                                    </select>
+                            <div class="newOptions">
+                                <input type="tel" id="phoneInput" class="groupInput" placeholder="60xxxxxxxxxx">
+                                <button type="button" id="addPhoneBtn" class="createGroupBtn">Add member</button>
+                                <input type="hidden" id="newMembersHidden" name="new_members" value=""> <!-- JS function for new members to appear in container below before submission-->
                             </div>
+                            
+                            <div class="usersToAdd">
+                                <h6>Users to add to order:</h6>
+                                <div id="pendingMembersContainer"></div> <!-- JS function -->
+                            </div>
+                            <br>
+
                             <br>                         
                             <h6>New Order Options:</h6>
                             <div class="newOptions">
                                 <input type="text" id="optionInput" placeholder="e.g. McChicken">
                                 <button type="button" id="addOptionBtn" class="createOrderBtn">Add option</button>
-
-                                <input type="hidden" id="newOptions" name="newOptions" value=""> <!-- JS function -->
+                                <input type="hidden" id="newOptions" name="newOptions" value=""> <!-- JS function for new options to appear in container below before submission -->
 
                             </div>
                             <br>
@@ -249,7 +255,6 @@
                             <div class="orderOptionsList">
                                 <h6>Order Options:</h6>
                                     <div id="optionsContainer"></div> <!-- JS function -->
-                                </div>
                             </div>
                             
                     
