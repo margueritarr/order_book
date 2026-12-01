@@ -7,42 +7,17 @@
     // check if user is order ticket owner - to determine which buttons  to enable/disable
     $isOwner = ($order && ((int)$order['order_owner'] === $user_id));
 
-     // retrieve participants for current order
-    $currentParticipants = null;
-    if ($order) {
-        $partSql = "SELECT uo.user_order_id, 
-                            u.user_name, 
-                            u.user_phone_number,
-                            COALESCE(g.group_name,'-') AS group_name
-                    FROM user_order uo
-                    
-                    LEFT JOIN orders o 
-                        ON uo.order_id = o.order_id
-
-                    LEFT JOIN user u 
-                        ON uo.order_user = u.user_id
-
-                    LEFT JOIN group_members gm 
-                        ON uo.order_user = gm.user_id AND gm.group_id = o.group_id
-
-                    LEFT JOIN groups g 
-                        ON gm.group_id = g.group_id
-
-                    WHERE uo.order_id = ?
-                    ORDER BY u.user_name ASC";
-        $partStmt = $conn->prepare($partSql);
-        $partStmt->bind_param("i", $order_id);
-        $partStmt->execute();
-        $currentParticipants = $partStmt->get_result();
-    }
-
-
+    // check if user is order ticket participant - to determine which buttons  to enable/disable
+    $isParticipant = ($order && isOrderParticipant($conn, $order_id, $user_id));
 ?>
+
+
 
     <div class="orderDetailsCard">
         <?php if ($order) : ?>
 
-            <p class="statusOpen"><?=htmlspecialchars($order['order_status']);?></p>    
+            <p class="<?= ($order['order_status'] === 'Active') ? 'statusOpen' : 'statusClosed'; ?>">
+                                    <?= htmlspecialchars($order['order_status']); ?></p>    
 
             <h3>Order Name: <?=htmlspecialchars($order['order_title']);?></h3>
             <br>
@@ -52,28 +27,7 @@
             <h4><strong>Owner: </strong><?=htmlspecialchars($order['user_name']);?></h4>
             <br>
         
-            <h4>Current Participants:</h4>
-                <table class="participantOrdersTable">
-                        <tr>
-                            <th>Name</th>
-                            <th>Group</th>
-                            <th>Phone Number</th>
-                        </tr>
-                    
-                    <?php if ($currentParticipants && $currentParticipants->num_rows > 0): ?>
-                        <?php while ($p = $currentParticipants->fetch_assoc()): ?>
-                            <tr>
-                                <td><?= htmlspecialchars($p['user_name']); ?></td>
-                                <td><?= htmlspecialchars($p['group_name'] ?: '-'); ?></td>  
-                                <td><?= htmlspecialchars($p['user_phone_number']); ?></td>
-                            </tr> 
-                        <?php endwhile; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="3">No participants yet.</td>
-                        </tr>
-                    <?php endif; ?>
-                </table><br>    
+               
         <div>
             <h4>Order Options:</h4>
                 <?php include ROOT_PATH . '/includes/order_options.php'; ?>
@@ -81,7 +35,7 @@
         <br>
         
         <div class="participantOrders">
-            <h4>Submitted Orders:</h4>
+            <h4>Participants & Submitted Orders:</h4>
                 <?php include ROOT_PATH . '/includes/participant_orders.php'; ?>
  
         </div>
@@ -90,9 +44,11 @@
 
             <!-- if order ticket is active display edit and delete button -->
             <?php if ($order['order_status'] === 'Active'): ?>
-                <!-- edit MY order buttons and duplicate order button for all users -->
-                <a href="<?= BASE_URL; ?>/orders/edit_my_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit My Order</a>
-            
+                <?php if ($isParticipant): ?>
+                    <!-- edit MY order buttons and duplicate order button for all participants -->
+                    <a href="<?= BASE_URL; ?>/orders/edit_my_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit My Order</a>
+                <?php endif; ?>
+
                 <!-- buttons for order ticket owners only -->
                 <?php if ($isOwner): ?>
                             <a href="<?= BASE_URL; ?>/orders/edit_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit Order</a>

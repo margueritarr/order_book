@@ -1,23 +1,13 @@
 <?php
-    session_start();
-
-    /* check user identity, if user has not log in, return to login page (index.php) */
-    if (!isset($_SESSION['user_id'])){
-        header("Location: ../index.php");
-        exit();
-    }
-
-    // include database connection from subfolder
-    require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/auth_check.php';
 
     $order_id = $_GET['order_id'] ?? 0;
-    $user_id  = (int)$_SESSION['user_id'];
 
     // verify that logged-in user is order_owner and fetch the order for amendment
     $orderStmt = $conn->prepare("SELECT * FROM orders 
                                     WHERE order_id = ? 
                                     AND order_owner = ?
-                                    AND order_status = 'Active'");
+                                    AND order_status IN ('Active', 'Closed')");
     $orderStmt->bind_param("ii", $order_id, $user_id);
     $orderStmt->execute();
     $order = $orderStmt->get_result()->fetch_assoc();
@@ -86,16 +76,7 @@
                     }
 
                     // check user_order, if no current user_order, then insert  
-                    $dupStmt = $conn->prepare("SELECT 1 FROM user_order 
-                                                WHERE order_id = ? 
-                                                AND order_user = ?");
-                    $dupStmt->bind_param("ii", $order_id, $member_user_id);
-                    $dupStmt->execute();
-                    if ($dupStmt->get_result()->num_rows === 0) {
-                        $insStmt = $conn->prepare("INSERT INTO user_order (order_id, order_user) VALUES (?, ?)");
-                        $insStmt->bind_param("ii", $order_id, $member_user_id);
-                        $insStmt->execute();
-                    }
+                    addParticipantToOrder($conn, $order_id, $member_user_id);
                 }
             }
         }
@@ -211,7 +192,7 @@
 
                     <div class="participantOrders">
                         <h6>Submitted Orders:</h6>
-                            <?php include '../includes/participant_orders.php'; ?>
+                            <?php include ROOT_PATH . '/includes/participant_orders.php'; ?>
                             
                     </div>
                     <br>
@@ -237,6 +218,7 @@
                                         Remove
                                         </button>                                            
                                     </td>
+                                </tr>
                             <?php endwhile; ?>
                          
                     <?php else: ?>

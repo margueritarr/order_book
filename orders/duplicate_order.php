@@ -1,15 +1,7 @@
 <?php
-    session_start();
-
-    if (!isset($_SESSION['user_id'])) {
-        header("Location: ../index.php");
-        exit();
-    }
-
-    require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/auth_check.php';
 
     $source_order_id = (int)($_GET['order_id'] ?? 0);
-    $user_id         = (int)$_SESSION['user_id'];
 
     $sourceOrder = getOrderIfAllowed($conn, $source_order_id, $user_id);
 
@@ -53,9 +45,7 @@
         $partRes = $partStmt->get_result();
 
         while ($p = $partRes->fetch_assoc()) {
-            $insPart = $conn->prepare("INSERT INTO user_order (order_id, order_user) VALUES (?, ?)");
-            $insPart->bind_param("ii", $new_order_id, $p['order_user']);
-            $insPart->execute();
+            addParticipantToOrder($conn, $new_order_id, (int)$p['order_user']);
         }
 
         header("Location: order_details.php?order_id=" . $new_order_id);

@@ -1,17 +1,7 @@
 <?php
-    session_start();
-
-    /* check user identity, if user has not log in, return to login page (index.php) */
-    if (!isset($_SESSION['user_id'])){
-        header("Location: index.php");
-        exit();
-    }
-
-    // include database connection from main root folder
-    require_once __DIR__ . '/includes/db.php';
+    require_once __DIR__ . '/includes/auth_check.php';
 
     $order_id = (int)($_GET['order_id'] ?? 0);
-    $user_id  = (int)$_SESSION['user_id'];
 
     // retrieve order
     $order = getOrderIfAllowed($conn, $order_id, $user_id); 
@@ -60,9 +50,9 @@
 
     <body class="restaurantReport">
 
-    <?php include 'includes/header.php'; ?>
+    <?php include ROOT_PATH . '/includes/header.php'; ?>
 
-    <?php include 'includes/navbar.php'; ?>
+    <?php include ROOT_PATH . '/includes/navbar.php'; ?>
 
         <main class="reportMainContent">
             <div class="reportBox">
@@ -73,15 +63,15 @@
                          data-shop="<?= htmlspecialchars($order['shop_name']); ?>"
                          data-title="<?= htmlspecialchars($order['order_title']); ?>"
                          data-date="<?= htmlspecialchars($order['order_date']); ?>"
-                         data-owner="<?= htmlspecialchars($order['owner_name']); ?>"
+                         data-owner="<?= htmlspecialchars($order['user_name']); ?>"
                          data-group="<?= htmlspecialchars($order['group_name'] ?? '-'); ?>">
                         <h3><?= htmlspecialchars($order['shop_name']); ?> - <?= htmlspecialchars($order['order_title']); ?></h3><br>
-                        <p><strong>Date:</strong> <?= htmlspecialchars($order['order_date']); ?></p>
-                        <p><strong>Order Owner:</strong> <?= htmlspecialchars($order['owner_name']); ?></p>
-                        <p><strong>Group:</strong> <?= htmlspecialchars($order['group_name'] ?? '-'); ?></p>
-                        <p class="<?= ($order['order_status'] === 'Active') ? 'statusOpen' : 'statusClosed'; ?>">
+                        <h6><strong>Date:</strong> <?= htmlspecialchars($order['order_date']); ?></h6>
+                        <h6><strong>Order Owner:</strong> <?= htmlspecialchars($order['user_name']); ?></h6>
+                        <h6><strong>Group:</strong> <?= htmlspecialchars($order['group_name'] ?? '-'); ?></h6>
+                        <h6 class="<?= ($order['order_status'] === 'Active') ? 'statusOpen' : 'statusClosed'; ?>">
                             <?= htmlspecialchars($order['order_status']); ?>
-                        </p>
+                        </h6>
                     </div>
 
                     <div class="reportCard">

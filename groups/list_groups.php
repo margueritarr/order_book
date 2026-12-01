@@ -1,48 +1,37 @@
 <?php
-    session_start();
+    require_once __DIR__ . '/../includes/auth_check.php';
 
-    /* check user identity, if user has not log in, return to login page (index.php) */
-    if (!isset($_SESSION['user_id'])){
-        header("Location: ../index.php");
-        exit();
-    }
+    $sql = "
 
-    // include database connection from subfolder
-    require_once __DIR__ . '/../includes/db.php';
+    SELECT
+        g.group_id,
+        g.group_name,
+        owner.user_name AS owner_name,
+        u.user_name AS member_name
 
-$user_id  = (int)$_SESSION['user_id'];
+    FROM groups g
 
-$sql = "
+    LEFT JOIN user owner
+        ON g.created_by = owner.user_id
 
-SELECT
-    g.group_id,
-    g.group_name,
-    owner.user_name AS owner_name,
-    u.user_name AS member_name
+    LEFT JOIN group_members gm
+        ON g.group_id = gm.group_id
 
-FROM groups g
+    LEFT JOIN user u
+        ON gm.user_id = u.user_id
 
-LEFT JOIN user owner
-    ON g.created_by = owner.user_id
+    WHERE g.group_status = 'Active'
+            AND (g.created_by = ?
+                OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))
 
-LEFT JOIN group_members gm
-    ON g.group_id = gm.group_id
+    ORDER BY
+        g.group_id,
+        u.user_name";
 
-LEFT JOIN user u
-    ON gm.user_id = u.user_id
-
-WHERE g.group_status = 'Active'
-          AND (g.created_by = ?
-              OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))
-
-ORDER BY
-    g.group_id,
-    u.user_name";
-
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("ii", $user_id, $user_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param("ii", $user_id, $user_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
 ?>
 
 <!DOCTYPE html>
@@ -55,9 +44,9 @@ ORDER BY
 
     <body class="listGroups">
         <div class="fixedHeaderBar">
-            <?php include '../includes/header.php'; ?>
+            <?php include ROOT_PATH . '/includes/header.php'; ?>
 
-            <?php include '../includes/navbar.php'; ?>
+            <?php include ROOT_PATH . '/includes/navbar.php'; ?>
             
             <div class="pagetitle">   
                 <h2>Groups</h2>

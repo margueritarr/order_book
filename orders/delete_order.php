@@ -1,16 +1,7 @@
 <?php
-    session_start();
-
-    if (!isset($_SESSION['user_id'])) {
-        header("Location: ../index.php");
-        exit();
-    }
-
-    require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/auth_check.php';
 
     $order_id = (int)($_GET['order_id'] ?? 0); 
-    $user_id = (int)$_SESSION['user_id'];
-    
 
     if ($order_id > 0) {
         $sql = "UPDATE orders

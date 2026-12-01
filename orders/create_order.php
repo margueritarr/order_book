@@ -1,15 +1,6 @@
 <?php
-    session_start();
+    require_once __DIR__ . '/../includes/auth_check.php';
 
-    /* check user identity, if user has not log in, return to login page (index.php) */
-    if (!isset($_SESSION['user_id'])){
-        header("Location: ../index.php");
-        exit();
-    }
-    
-    // include database connection from subfolder
-    require_once __DIR__ . '/../includes/db.php';
-    $user_id  = (int)$_SESSION['user_id'];
     $preselected_group = (int)($_GET['group_id'] ?? 0);
 
     // retrieve groups involving logged in user as creator or group member
@@ -75,25 +66,6 @@
     
             $stmt->execute();
             $order_id = $stmt->insert_id;
-
-
-    // establish user_order for all participants - from group and individual/additional members
-    function addParticipantToOrder($conn, $order_id, $participant_id) {
-        $checkParticipant = $conn->prepare("SELECT 1 
-                                                FROM user_order 
-                                                WHERE order_id = ? 
-                                                    AND order_user = ?");
-        $checkParticipant->bind_param("ii", $order_id, $participant_id);
-        $checkParticipant->execute();
-
-        if ($checkParticipant->get_result()->num_rows === 0 ) {
-            $insertParticipantStmt =  $conn->prepare("INSERT INTO user_order (order_id,order_user)
-                                                                            VALUES (?,?)");
-            $insertParticipantStmt->bind_param("ii",$order_id, $participant_id);
-            $insertParticipantStmt->execute();
-        }
-        
-    }
 
     // establish user_order for participants - group
     if(!empty($group_id)){
@@ -189,9 +161,9 @@
 
     <body>
 
-    <?php include '../includes/header.php'; ?>
+    <?php include ROOT_PATH . '/includes/header.php'; ?>
 
-    <?php include '../includes/navbar.php'; ?>
+    <?php include ROOT_PATH . '/includes/navbar.php'; ?>
 
         <main class="createOrderMainContent">
             <div class="pagetitle"> 

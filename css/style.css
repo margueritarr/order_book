@@ -71,6 +71,18 @@ body.index {
     flex-direction: column;
 }
 
+.index .mainTitle {
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+
+.index form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
 body.homepage {
     display: flex;
     flex-direction: column;
@@ -202,7 +214,6 @@ h6 {
     font-weight: bold;
     color: var(--green-400);
     line-height: 1.5;
-    
 }
 
 .fixedHeaderBar {
@@ -301,10 +312,11 @@ header{
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-#loginPhoneNo , #loginPassword {
-    margin: 10px;
+#loginPhoneNo , #loginPassword, #loginEmail, #loginOtp {
+    margin-top: 10px;
+    margin-bottom: 10px;
     padding: 10px;
-    background-color: var(--yellow-200);
+    background-color: var(--yellow-offwhite);
     border-radius: 10px;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 18px;
@@ -317,11 +329,13 @@ header{
     padding: 10px;
     background-color: var(--yellow-200);
     border-radius: 10px;
+    border: 2px solid var(--green-200);
     font-family: 'IBM Plex Mono', monospace;
     font-size: 18px;
     font-weight: bold;
     color: var(--green-400);
     text-align: center;
+    width: fit-content;
 }
 
 
@@ -678,6 +692,8 @@ header{
     padding: 5px;
     border: 2px solid var(--green-500);
     transition: background-color 0.2s ease, color 0.2s ease;
+    margin-top: 20px;
+    margin-bottom: 20px;
 }
 
 .editBtn:hover {

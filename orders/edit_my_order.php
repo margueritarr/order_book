@@ -1,15 +1,7 @@
 <?php
-    session_start();
-
-    if (!isset($_SESSION['user_id'])) {
-        header("Location: ../index.php");
-        exit();
-    }
-
-    require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/auth_check.php';
 
     $order_id = (int)($_GET['order_id'] ?? 0);
-    $user_id  = (int)$_SESSION['user_id'];
     $error_message = "";
 
     $order = getOrderIfAllowed($conn, $order_id, $user_id);

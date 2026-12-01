@@ -1,14 +1,5 @@
 <?php
-    session_start();
-
-    /* check user identity, if user has not log in, return to login page (index.php) */
-    if (!isset($_SESSION['user_id'])){
-        header("Location: ../index.php");
-        exit();
-    }
-    
-    // include database connection from subfolder
-    require_once __DIR__ . '/../includes/db.php';
+    require_once __DIR__ . '/../includes/auth_check.php';
 
     $group_id = (int)($_GET['group_id'] ?? 0);
     $user_id  = (int)$_SESSION['user_id'];
@@ -136,8 +127,8 @@
 
     <body>
         <div class="fixedHeaderBar">
-            <?php include '../includes/header.php'; ?>
-            <?php include '../includes/navbar.php'; ?>
+            <?php include ROOT_PATH . '/includes/header.php'; ?>
+            <?php include ROOT_PATH . '/includes/navbar.php'; ?>
             
             <div class="pagetitle"> 
                 <h2>Edit group members</h2>

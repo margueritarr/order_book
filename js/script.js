@@ -214,6 +214,8 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
+//restaurant_report - export
+
 document.addEventListener("DOMContentLoaded", () => {
     const copyBtn = document.getElementById("copyReportBtn");
     const headerData = document.getElementById("reportHeaderData");
@@ -261,3 +263,41 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
+
+
+//login page 
+
+const loginForm    = document.getElementById("loginForm");
+const loginPhoneNo = document.getElementById("loginPhoneNo");
+const loginOtp     = document.getElementById("loginOtp");
+const loginBtn     = document.getElementById("loginBtn");
+
+if (loginPhoneNo) {
+    loginPhoneNo.addEventListener("input", () => {
+        // keep digits only
+        loginPhoneNo.value = loginPhoneNo.value.replace(/\D/g, "").slice(0, 12);
+    });
+}
+
+if (loginOtp && loginForm) {
+    loginOtp.addEventListener("input", () => {
+        // keep max 6 digits only
+        loginOtp.value = loginOtp.value.replace(/\D/g, "").slice(0, 6);
+
+        // auto-submit once user input 6 digits 
+        if (loginOtp.value.length === 6) {
+            if (loginBtn) {
+                loginBtn.disabled = true;
+                loginBtn.textContent = "Verifying...";
+            }
+            loginForm.submit();
+        }
+    });
+}
+
+if (loginForm && loginBtn) {
+    loginForm.addEventListener("submit", () => {
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Please wait...";
+    });
+}
