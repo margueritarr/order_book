@@ -52,7 +52,12 @@
                 <!-- buttons for order ticket owners only -->
                 <?php if ($isOwner): ?>
                             <a href="<?= BASE_URL; ?>/orders/edit_order.php?order_id=<?= $order['order_id']; ?>" class="createOrderBtn">Edit Order</a>
-                            <a href="<?= BASE_URL; ?>/orders/delete_order.php?order_id=<?= $order['order_id']; ?>" class="removeBtn" onclick="return confirm('Are you sure you want to delete this order?');">Delete Order</a>
+                            <!-- use POST for delete_order.php -->
+                            <form method="POST" action="<?= BASE_URL; ?>/orders/delete_order.php" style="display:inline"
+                                onsubmit="return confirm('Are you sure you want to delete this order?');">
+                                <input type="hidden" name="order_id" value="<?= (int)$order['order_id']; ?>">
+                                <button type="submit" class="removeBtn">Delete Order</button>
+                            </form>
                 <?php endif; ?>
             <?php else: ?>
                 <p><strong>This order is closed.</strong> <br> No further items can be added or edited.</p>

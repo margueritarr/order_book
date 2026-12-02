@@ -33,9 +33,6 @@ body {
     min-height: 100vh;
 }
 
-form {
-    margin-bottom: 20px;
-}
 
 
 label {
@@ -216,6 +213,18 @@ h6 {
     line-height: 1.5;
 }
 
+.statusOptedOut {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--green-500);
+    line-height: 1.5;
+    text-align: center;
+    border-radius: 10px;
+    border: 2px solid var(--green-500);
+    margin: 5px;
+}
+
 .fixedHeaderBar {
     position: sticky;
     top: 0;
@@ -336,6 +345,8 @@ header{
     color: var(--green-400);
     text-align: center;
     width: fit-content;
+    margin-top: 5px;
+    margin-bottom: 5px;
 }
 
 
@@ -392,8 +403,8 @@ header{
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     padding: 10px;
-    margin-top: 10px;
-    max-height: fit-content;
+    margin-top: 5px;
+    margin-bottom: 5px;
 }
 
 .createOrderBtn:hover {
@@ -548,13 +559,12 @@ header{
     text-decoration: none;
     background-color: var(--yellow-offwhite);
     border-radius: 10px;
-    line-height: 1.5;
-    max-height: fit-content;
     width: max-content;
     border: 2px solid var(--green-400);
     transition: background-color 0.2s ease, color 0.2s ease;
     padding: 10px;
-    margin-top: 10px;
+    margin-top: 5px;
+    margin-bottom: 5px;
     
 }
 
@@ -728,12 +738,6 @@ header{
     gap: 10px;
 }
 
-.groupActions .createOrderBtn,
-.groupActions .removeBtn  {
-    margin-top: 0;
-}
-
-
 .groupCard:hover {
     background-color: var(--yellow-offwhite);
     color: var(--green-500);
@@ -775,7 +779,8 @@ header{
     transition: background-color 0.2s ease, color 0.2s ease;
     display: inline-block;
     line-height: 1.5;
-    max-height: fit-content;
+    margin-top: 5px;
+    margin-bottom: 5px;
 }
 
 .createGroupBtn:hover{
@@ -872,7 +877,8 @@ header{
     border: 2px solid var(--green-200);
     transition: background-color 0.2s ease, color 0.2s ease;
     padding: 10px;
-    margin-top: 10px;    
+    margin-top: 5px;
+    margin-bottom: 5px;   
 }
 
 .removeBtn:hover{
@@ -977,6 +983,8 @@ header{
     padding: 30px;
     border: 2px solid var(--green-200);
     width:100%;
+    margin-top: 5px;
+    margin-bottom: 5px;
     
 }
 

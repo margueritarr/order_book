@@ -82,6 +82,9 @@ document.addEventListener("DOMContentLoaded", () => {
             renderOptions();
         }
 
+        // add option button
+        const addOptionBtn = document.getElementById("addOptionBtn");
+        if (addOptionBtn) addOptionBtn.addEventListener("click", addOption);
         
 
         // press enter to submit new option
@@ -96,22 +99,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-
-
-
-//order_details_card.php
-
-const optionButtons = document.querySelectorAll(".optionBtn");
-
-if (optionButtons.length > 0 ) {
-    optionButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            optionButtons.forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
-            
-        });
-    });
-}
 
 
 //edit_my_order.php 
@@ -156,8 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-// edit_group.php - phone number input appears in container before form submission
-// create_order.php - phone number input appears in container before form submission
+// edit_group.php, edit_order.php, create_order.php - phone number input appears in container before form submission
 
 document.addEventListener("DOMContentLoaded", () => {
     const phoneInput = document.getElementById("phoneInput");
@@ -168,21 +154,49 @@ document.addEventListener("DOMContentLoaded", () => {
     if (phoneInput && addPhoneBtn && pendingContainer && hiddenPhonesInput) {
         let phonesArray = [];
 
+        function validateMalaysianPhone(raw) {
+            const cleaned = raw.replace(/[\s\-]/g, "");
+            if (/^01[0-9]{8,9}$/.test(cleaned)) {
+                return { valid: true, normalized: "6" + cleaned };
+            }
+            if (/^601[0-9]{8,9}$/.test(cleaned)) {
+                return { valid: true, normalized: cleaned };
+            }
+            return { valid: false, normalized: cleaned };
+        }
+
         function renderPhones() {
-            hiddenPhonesInput.value = phonesArray.join(",");
+            // after validate format, compile into array for PHP
+            hiddenPhonesInput.value = phonesArray
+                .filter((item) => item.valid)
+                .map((item) => item.normalized)
+                .join(",");
+
             pendingContainer.innerHTML = "";
 
             if (phonesArray.length === 0) {
                 pendingContainer.innerHTML = "<p>No new numbers queued.</p>";
                 return;
             }
-
-            phonesArray.forEach((phone, index) => {
+            
+            // add to container
+            phonesArray.forEach((item, index) => {
                 const row = document.createElement("div");
                 row.className = "orderOptions";
 
-                const span = document.createElement("span");
-                span.textContent = phone;
+                const textWrapper = document.createElement("span");
+                if (item.valid) {
+                    textWrapper.textContent = item.normalized;
+                } else {
+                    textWrapper.appendChild(document.createTextNode(item.raw + " "));
+                    
+                    // error message display
+                    const warning = document.createElement("small");
+                        warning.style.color = "red";
+                        warning.style.fontWeight = "bold";
+                        warning.textContent = "(Invalid phone number - will not be added)";
+                        textWrapper.appendChild(warning);
+                }
 
                 const removeBtn = document.createElement("button");
                 removeBtn.type = "button";
@@ -193,24 +207,49 @@ document.addEventListener("DOMContentLoaded", () => {
                     renderPhones();
                 });
 
-                row.appendChild(span);
+                row.appendChild(textWrapper);
                 row.appendChild(removeBtn);
                 pendingContainer.appendChild(row);
             });
         }
 
-        addPhoneBtn.addEventListener("click", () => {
-            const val = phoneInput.value.replace(/,/g, "").trim();
-            if (val !== "" && !phonesArray.includes(val)) {
-                phonesArray.push(val);
+        function addPhone() {
+            const rawVal = phoneInput.value.replace(/,/g, "").trim();
+            if (rawVal === "") return;
+
+            const result = validateMalaysianPhone(rawVal);
+
+            // prevent duplicate valid format phone numbers
+            if (result.valid && phonesArray.some((p) => p.valid && p.normalized === result.normalized)) {
                 phoneInput.value = "";
                 phoneInput.focus();
-                renderPhones();
+                return;
+            }
+
+            phonesArray.push({
+                raw: rawVal,
+                normalized: result.normalized,
+                valid: result.valid
+            });
+
+            phoneInput.value = "";
+            phoneInput.focus();
+            renderPhones();
+        }
+
+        addPhoneBtn.addEventListener("click", addPhone);
+
+        // allow to press enter for submission to container
+        phoneInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                addPhone();
             }
         });
 
         renderPhones();
     }
+
 });
 
 
@@ -266,38 +305,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 //login page 
+document.addEventListener("DOMContentLoaded", () => {
+    const loginForm    = document.getElementById("loginForm");
+    const loginPhoneNo = document.getElementById("loginPhoneNo");
+    const loginOtp     = document.getElementById("loginOtp");
+    const loginBtn     = document.getElementById("loginBtn");
 
-const loginForm    = document.getElementById("loginForm");
-const loginPhoneNo = document.getElementById("loginPhoneNo");
-const loginOtp     = document.getElementById("loginOtp");
-const loginBtn     = document.getElementById("loginBtn");
+    if (loginPhoneNo) {
+        loginPhoneNo.addEventListener("input", () => {
+            // keep digits only
+            loginPhoneNo.value = loginPhoneNo.value.replace(/\D/g, "").slice(0, 12);
+        });
+    }
 
-if (loginPhoneNo) {
-    loginPhoneNo.addEventListener("input", () => {
-        // keep digits only
-        loginPhoneNo.value = loginPhoneNo.value.replace(/\D/g, "").slice(0, 12);
-    });
-}
+    if (loginOtp && loginForm) {
+        loginOtp.addEventListener("input", () => {
+            // keep max 6 digits only
+            loginOtp.value = loginOtp.value.replace(/\D/g, "").slice(0, 6);
 
-if (loginOtp && loginForm) {
-    loginOtp.addEventListener("input", () => {
-        // keep max 6 digits only
-        loginOtp.value = loginOtp.value.replace(/\D/g, "").slice(0, 6);
-
-        // auto-submit once user input 6 digits 
-        if (loginOtp.value.length === 6) {
-            if (loginBtn) {
-                loginBtn.disabled = true;
-                loginBtn.textContent = "Verifying...";
+            // auto-submit once user input 6 digits 
+            if (loginOtp.value.length === 6) {
+                if (loginBtn) {
+                    loginBtn.disabled = true;
+                    loginBtn.textContent = "Verifying...";
+                }
+                loginForm.submit();
             }
-            loginForm.submit();
-        }
-    });
-}
+        });
+    }
 
-if (loginForm && loginBtn) {
-    loginForm.addEventListener("submit", () => {
-        loginBtn.disabled = true;
-        loginBtn.textContent = "Please wait...";
-    });
-}
+    if (loginForm && loginBtn) {
+        loginForm.addEventListener("submit", () => {
+            loginBtn.disabled = true;
+            loginBtn.textContent = "Please wait...";
+        });
+    }
+
+});

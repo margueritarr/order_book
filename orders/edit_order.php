@@ -12,6 +12,7 @@
     $orderStmt->execute();
     $order = $orderStmt->get_result()->fetch_assoc();
 
+    $errors = [];
     
     if($_SERVER['REQUEST_METHOD'] == 'POST' && $order) {
         $action = $_POST['action'] ?? 'save_changes';
@@ -38,47 +39,69 @@
             $order_title = trim($_POST['order_title']);
             $shop_name   = trim($_POST['shop_name']);
             $order_close = $_POST['order_close'];
-        
-            // change order details - title, date, shop name, closing time
-            $updStmt = $conn->prepare("UPDATE orders 
-                                        SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, order_status = 'Active' 
-                                        WHERE order_id = ?");
-            $updStmt->bind_param("ssssi", $order_date, $order_title, $shop_name, $order_close, $order_id);
-            $updStmt->execute();
+
+            // dont allow closing time in the past
+            if (strtotime($order_close) <= time()) 
+                { $errors[] = "The closing time must be in the future."; }
+
+           
+            if (empty($errors)) {
+                // change order details - title, date, shop name, closing time
+                $updStmt = $conn->prepare("UPDATE orders 
+                                            SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, order_status = 'Active' 
+                                            WHERE order_id = ?");
+                $updStmt->bind_param("ssssi", $order_date, $order_title, $shop_name, $order_close, $order_id);
+                $updStmt->execute();
 
 
-            // insert user as order participant using phone number
-            $newMembers = $_POST['new_members'] ?? '';
-            if (!empty($newMembers)) {
-                $phoneList = explode(',', $newMembers);
-                foreach ($phoneList as $rawPhone) {
-                    $phone = normalizePhone($rawPhone);
-                        if ($phone === false) continue;
-                    if ($phone === '') continue;
+                // insert user as order participant using phone number
+                $newMembers = $_POST['new_members'] ?? '';
+                
+                list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
 
-                    // look up user in database first
-                    $lookupStmt = $conn->prepare("SELECT user_id 
-                                                    FROM user 
-                                                    WHERE user_phone_number = ?");
-                    $lookupStmt->bind_param("s", $phone);
-                    $lookupStmt->execute();
-                    $userRes = $lookupStmt->get_result();
+                if (!empty($newMembers)) {
+                    foreach ($validPhones as $phone) {
 
-                    // if user exists, then insert as participant, else create new user with phone number
-                    if ($uRow = $userRes->fetch_assoc()) {
-                        $member_user_id = (int)$uRow['user_id'];
-                    } else {
-                        $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) 
-                                                                VALUES ('Pending Username', ?)");
-                        $createStmt->bind_param("s", $phone);
-                        $createStmt->execute();
-                        $member_user_id = $createStmt->insert_id;
+                        // look up user in database first
+                        $lookupStmt = $conn->prepare("SELECT user_id 
+                                                        FROM user 
+                                                        WHERE user_phone_number = ?");
+                        $lookupStmt->bind_param("s", $phone);
+                        $lookupStmt->execute();
+                        $userRes = $lookupStmt->get_result();
+
+                        // if user exists, then insert as participant, else create new user with phone number
+                        if ($uRow = $userRes->fetch_assoc()) {
+                            $member_user_id = (int)$uRow['user_id'];
+                        } else {
+                            $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) 
+                                                                    VALUES ('Pending Username', ?)");
+                            $createStmt->bind_param("s", $phone);
+                            $createStmt->execute();
+                            $member_user_id = $createStmt->insert_id;
+                        }
+
+                        // check user_order, if no current user_order, then insert  
+                        addParticipantToOrder($conn, $order_id, $member_user_id);
                     }
-
-                    // check user_order, if no current user_order, then insert  
-                    addParticipantToOrder($conn, $order_id, $member_user_id);
                 }
-            }
+                // add new option
+                $options = $_POST['newOptions'] ?? '';
+
+                if (!empty($options)) {
+                        $option_list = explode(",", $options);
+                        foreach ($option_list as $option) {
+                            $option = trim($option);
+                            if ($option === '') continue;
+
+                            $optionSql = "INSERT INTO order_options (order_id, option_name)
+                                                VALUES (?, ?)";
+                            $optionStmt = $conn->prepare($optionSql);
+                            $optionStmt->bind_param("is",$order_id,$option);
+                            $optionStmt->execute();
+                        }
+                    }
+            }           
         }
         
         if ($action === 'remove_option') {
@@ -98,28 +121,12 @@
                 $delOpt->execute();
             }
 
-            header("Location: edit_order.php?order_id=" . $order_id);
+            header("Location: " . BASE_URL . "/orders/edit_order.php?order_id=" . $order_id);
             exit();
         }
 
-    // add new option
-    $options = $_POST['newOptions'] ?? '';
-
-    if (!empty($options)) {
-            $option_list = explode(",", $options);
-            foreach ($option_list as $option) {
-                $option = trim($option);
-                if ($option === '') continue;
-
-                $optionSql = "INSERT INTO order_options (order_id, option_name)
-                                    VALUES (?, ?)";
-                $optionStmt = $conn->prepare($optionSql);
-                $optionStmt->bind_param("is",$order_id,$option);
-                $optionStmt->execute();
-            }
-        }
-
-    header("Location: order_details.php?order_id=".$order_id);
+    
+    header("Location: " . BASE_URL . "/orders/order_details.php?order_id=".$order_id);
         exit();
     }
 

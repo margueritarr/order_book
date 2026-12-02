@@ -48,7 +48,7 @@
             addParticipantToOrder($conn, $new_order_id, (int)$p['order_user']);
         }
 
-        header("Location: order_details.php?order_id=" . $new_order_id);
+        header("Location: " . BASE_URL . "/orders/order_details.php?order_id=" . $new_order_id);
         exit();
     }
 ?>

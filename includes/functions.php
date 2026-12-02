@@ -25,6 +25,17 @@
         return preg_match('/^601[0-9]{8,9}$/', $cleaned) ? $cleaned : false;
     }
 
+    // check valid/invalid phone numbers
+    function parsePhoneList($csv) {
+        $valid = []; $invalid = [];
+        foreach (explode(',', $csv) as $raw) {
+            if (trim($raw) === '') continue;
+            $p = normalizePhone($raw);
+            if ($p === false) { $invalid[] = trim($raw); } else { $valid[$p] = $p; }
+        }
+        return [array_values($valid), $invalid];
+    }
+
 
     // only allow authorised users to access page
     function getOrderIfAllowed($conn, $order_id, $user_id) {
@@ -47,6 +58,7 @@
             LEFT JOIN user_order uo
                 ON o.order_id = uo.order_id
             WHERE o.order_id = ?
+            AND o.order_status IN ('Active','Closed') 
             AND (o.order_owner = ? OR uo.order_user = ?)
             LIMIT 1";
 

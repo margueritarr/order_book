@@ -97,8 +97,17 @@
 
             <div class="groupActions">                
                 <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
-                <a href="delete_group.php?group_id=<?= $group_id; ?>" class="removeBtn"> Delete Group</a>
-                <a href="../orders/create_order.php?group_id=<?= $group_id; ?>" class="createOrderBtn"> Create New Order </a>
+
+                <!-- redirect to edit_group's delete group action -->
+                <?php if ((int)$group['created_by'] === $user_id): ?>
+                    <form method="POST" action="<?= BASE_URL; ?>/groups/edit_group.php?group_id=<?= $group_id; ?>"
+                        onsubmit="return confirm('Delete this group?');" style="display:inline">
+                        <input type="hidden" name="action" value="delete_group">
+                        <button type="submit" class="removeBtn">Delete Group</button>
+                    </form>
+                <?php endif; ?>
+
+                <a href="<?= BASE_URL; ?>/orders/create_order.php?group_id=<?= $group_id; ?>" class="createOrderBtn"> Create New Order </a>
             </div>
             <?php else: ?>
                 <p>Group not found or you do not have access to view it.</p>

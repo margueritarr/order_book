@@ -101,7 +101,7 @@
                     </div>
 
                     <div class="reportActions">
-                        <button type="button" id="copyReportBtn" class="createOrderBtn">Copy Summary for WhatsApp / Docs</button>
+                        <button type="button" id="copyReportBtn" class="createOrderBtn">Copy Order Summary</button>
                         <a href="<?= BASE_URL; ?>/orders/order_details.php?order_id=<?= $order_id; ?>" class="duplicateBtn">Back to Order Details</a>
                     </div>
                     <p id="copyFeedback" style="color: green; margin-top: 8px; display: none;">Copied to clipboard!</p>

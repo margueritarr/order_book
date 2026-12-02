@@ -25,7 +25,7 @@
                     <div class = "filterBar">
                         <?php include ROOT_PATH . '/includes/filter_bar.php'; ?>
                     </div>
-                    <a href="orders/create_order.php" class="createOrderBtn"> Create New Order </a>
+                    <a href="<?= BASE_URL; ?>/orders/create_order.php" class="createOrderBtn"> Create New Order </a>
                     
                 </div>
         </div>

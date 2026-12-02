@@ -24,7 +24,7 @@
             $dupStmt->execute();
 
              if ($dupStmt->get_result()->num_rows > 0) {
-                $errorMsg = "That phone number is already registered to another account.";
+                $errorMsg = "That phone number or email is already registered to another account.";
             } else {
                     // if no existing record, update  name, email and phone
                     $updateSql = "UPDATE user SET user_name = ?, user_phone_number = ?, email = ? WHERE user_id = ?";
@@ -36,7 +36,7 @@
                         $_SESSION['user_name'] = $new_name;
 
                         if ($isSetup) {
-                            header("Location: homepage.php");
+                            header("Location: " . BASE_URL . "/homepage.php");
                             exit();
                         }
 

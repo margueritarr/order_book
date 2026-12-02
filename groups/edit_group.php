@@ -2,7 +2,6 @@
     require_once __DIR__ . '/../includes/auth_check.php';
 
     $group_id = (int)($_GET['group_id'] ?? 0);
-    $user_id  = (int)$_SESSION['user_id'];
 
     // check if user is a member of the group to pull groups that members are in
 
@@ -11,28 +10,32 @@
         $checkAccess = "SELECT g.* 
                             FROM groups g
                             LEFT JOIN group_members gm ON g.group_id = gm.group_id
-                            WHERE g.group_id = ? AND g.group_status = 'Active' AND (g.created_by = ? OR gm.user_id = ?)";
+                            WHERE g.group_id = ? 
+                                AND g.group_status = 'Active' 
+                                AND (g.created_by = ? OR gm.user_id = ?)";
         $checkAccessStmt = $conn->prepare($checkAccess);
         $checkAccessStmt->bind_param('iii',$group_id,$user_id,$user_id);
         $checkAccessStmt->execute();
-        $group = $checkAccessStmt->get_result()->fetch_assoc();                        
+        $group = $checkAccessStmt->get_result()->fetch_assoc();
+        
+        $isCreator = $group && ((int)$group['created_by'] === $user_id); 
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && $group) {
         $action = $_POST['action'] ?? '';
 
-        if ($action === 'delete_group') {
+        if ($action === 'delete_group' && $isCreator) {
             $stmt = $conn->prepare("UPDATE groups
                                         SET group_status = 'Deleted'
                                         WHERE group_id = ?");
             $stmt->bind_param("i", $group_id);
             $stmt->execute();
 
-            header("Location: list_groups.php");
+            header("Location: " . BASE_URL . "/groups/list_groups.php");
             exit();
         }
         
-        if ($action === 'remove_member') {
+        if ($action === 'remove_member' && $isCreator) {
              $remove_user_id = (int)($_POST['remove_user_id'] ?? 0);
              if ($remove_user_id > 0) {
                 $stmt = $conn->prepare("DELETE FROM group_members 
@@ -43,14 +46,9 @@
                 $stmt->execute();
              }
 
-             if ($remove_user_id === $user_id && (int)$group['created_by'] !== $user_id) {
-                    header("Location: list_groups.php");
-                    exit();
-                }
-
         }
 
-        if ($action === 'save_changes') {
+        if ($action === 'save_changes' && $isCreator) {
             $new_group_name = $_POST['group_name'] ?? '';
             if (!empty($new_group_name)) {
                 $stmt = $conn->prepare("UPDATE groups
@@ -61,12 +59,11 @@
             }
 
             $newMembers = $_POST['new_members'] ?? '';
+            list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
+                
                 if (!empty($newMembers)) {
-                $phoneList = explode(',', $newMembers);
-                foreach ($phoneList as $rawPhone) {
-                    $phone = normalizePhone($rawPhone);
-                        if ($phone === false) continue;
-                    if ($phone === '') continue;
+                
+                foreach ($validPhones as $phone) {
 
                     $lookupStmt = $conn->prepare("SELECT user_id FROM user WHERE user_phone_number = ?");
                     $lookupStmt->bind_param("s", $phone);
@@ -94,7 +91,7 @@
                 }
             }
 
-        header("Location: view_group.php?group_id=" . $group_id);
+        header("Location: " . BASE_URL . "/groups/view_group.php?group_id=" . $group_id);
         exit();
             
         }
@@ -173,11 +170,12 @@
                             <?php endif; ?>
                             <br>
                             
-
+                        <?php if ($isCreator): ?>
                         <div class="editGroupActions">            
                             <button type="submit" name="action" value="save_changes" class="createGroupBtn">Save changes</button>
                             <button type="submit" name="action" value="delete_group" class="removeBtn" onclick="return confirm('Delete this group?');">Delete group</button>
                         </div>
+                        <?php endif; ?>
                     </form>
                 <?php else: ?>
                     <p>Group not found or you do not have permission to edit this group.</p>

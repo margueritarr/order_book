@@ -11,7 +11,7 @@
     require_once __DIR__ . '/includes/otp_process.php';
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        header("Location: index.php");
+        header("Location: " . BASE_URL . "/index.php");
         exit();
     }
 
@@ -23,7 +23,7 @@
     $phone = normalizePhone($_POST['phone'] ?? '');
 
     if ($phone === false) {
-        header("Location: index.php?error=invalid_format");
+        header("Location: " . BASE_URL . "/index.php?error=invalid_format");
         exit();
     }
 
@@ -41,15 +41,15 @@
     // if phone submitted or resend OTP sumitted
     if ($step === 'phone' || ($step === 'otp' && $action === 'resend')) {
         if (!$user || empty($user['email'])) {
-            header("Location: index.php?step=email&phone=" . urlencode($phone));
+            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone));
             exit();
         }
     //send OTP    
         if (issueAndSendOtp($conn, $user['user_id'], $user['email'])) {
             $resentParam = ($action === 'resend') ? '&resent=1' : '';
-            header("Location: index.php?step=otp&phone=" . urlencode($phone) . $resentParam);
+            header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone) . $resentParam);
         } else {
-            header("Location: index.php?error=mail_failed");
+            header("Location: " . BASE_URL . "/index.php?error=mail_failed");
         }
         exit();
     }
@@ -58,9 +58,15 @@
     // first time login for new users and users that has been added to an order 
     if ($step === 'email') {
         $email = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
+        
+        // prevent overwrite user's existing email
+        if ($user && !empty($user['email'])) {   
+            header("Location: " . BASE_URL . "/index.php?error=invalid_email");
+            exit();
+        }
 
         if (!$email) {
-            header("Location: index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
+            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
             exit();
         }
 
@@ -69,7 +75,7 @@
         $dupStmt->bind_param("ss", $email, $phone);
         $dupStmt->execute();
         if ($dupStmt->get_result()->num_rows > 0) {
-            header("Location: index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
+            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
             exit();
         }
 
@@ -86,9 +92,9 @@
 
         // send OTP and save email
         if (issueAndSendOtp($conn, $targetUserId, $email)) {
-            header("Location: index.php?step=otp&phone=" . urlencode($phone));
+            header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone));
         } else {
-            header("Location: index.php?step=email&phone=" . urlencode($phone) . "&error=mail_failed");
+            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=mail_failed");
         }
         exit();
     }
@@ -102,16 +108,16 @@
             $_SESSION['user_id']   = $user['user_id'];
             $_SESSION['user_name'] = $user['user_name'];
 
-            $destination = ($user['user_name'] === 'Pending Username') ? 'settings.php?setup=1' : 'homepage.php';
-            header("Location: " . $destination);
+            $destination = ($user['user_name'] === 'Pending Username') ? '/settings.php?setup=1' : '/homepage.php';
+            header("Location: " . BASE_URL . $destination);
             exit();
         }
 
-        header("Location: index.php?step=otp&phone=" . urlencode($phone) . "&error=invalid_otp");
+        header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone) . "&error=invalid_otp");
         exit();
     }
 
-    header("Location: index.php");
+    header("Location: " . BASE_URL . "/index.php");
     exit();
 
 ?>

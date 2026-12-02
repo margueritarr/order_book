@@ -15,6 +15,7 @@
     $groupStmt->execute();
     $groups = $groupStmt->get_result();
 
+    $errors = [];
 
     // insert new order input to database
 
@@ -29,123 +30,128 @@
 
         $options = $_POST['newOptions'] ?? '';
 
+        // dont allow closing time in the past
+        if (strtotime($order_close) <= time()) 
+            { $errors[] = "The closing time must be in the future."; }
 
-    // if group is not selected, then use group_id='null'
-        if(!empty($group_id)){
-            $sql = "INSERT INTO orders
-                    (order_title, order_owner, order_date, order_close, shop_name, group_id, order_status)
-                    VALUES
-                    (?, ?, ?, ?, ?, ?, 'Active')";
+        if (empty($errors)) {
 
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param(
-                "sisssi",
-                $order_title,
-                $order_owner,
-                $order_date,
-                $order_close,
-                $shop_name,
-                $group_id
-            );
-        } else {
-            $sql = "INSERT INTO orders
-                    (order_title, order_owner, order_date, order_close, shop_name, order_status)
-                    VALUES
-                    (?, ?, ?, ?, ?, 'Active')";
+            // if group is not selected, then use group_id='null'
+                if(!empty($group_id)){
+                    $sql = "INSERT INTO orders
+                            (order_title, order_owner, order_date, order_close, shop_name, group_id, order_status)
+                            VALUES
+                            (?, ?, ?, ?, ?, ?, 'Active')";
 
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param(
-                "sisss",
-                $order_title,
-                $order_owner,
-                $order_date,
-                $order_close,
-                $shop_name,
-            );
-        }
-    
-            $stmt->execute();
-            $order_id = $stmt->insert_id;
+                    $stmt = $conn->prepare($sql);
+                    $stmt->bind_param(
+                        "sisssi",
+                        $order_title,
+                        $order_owner,
+                        $order_date,
+                        $order_close,
+                        $shop_name,
+                        $group_id
+                    );
+                } else {
+                    $sql = "INSERT INTO orders
+                            (order_title, order_owner, order_date, order_close, shop_name, order_status)
+                            VALUES
+                            (?, ?, ?, ?, ?, 'Active')";
 
-    // establish user_order for participants - group
-    if(!empty($group_id)){
-        $groupMembersSql = " SELECT user_id
-                                FROM group_members
-                                WHERE group_id = ?";
-        $groupStmt = $conn->prepare($groupMembersSql);
-        $groupStmt->bind_param("i", $group_id);
-        $groupStmt->execute();
-        $groupMembers = $groupStmt->get_result();
-
-        while($member = $groupMembers->fetch_assoc()) {
-            addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
-        
-        }
-    }
-
-      //establish user_order for participants - additional members column
-      // first check whether phone numbers in additional members is in database user table
-        
-    $additionalMembers =$_POST['new_members'] ?? '';
-
-    if(!empty($additionalMembers)){
-        $memberList = explode(',',$additionalMembers);
-        foreach($memberList as $rawPhone){
-            $phone = normalizePhone($rawPhone);
-                if ($phone === false) continue; 
-            if ($phone === '') continue;
-
-            $userLookupSql = "SELECT user_id
-                                FROM user
-                                WHERE user_phone_number = ?";
-            $lookupStmt = $conn->prepare($userLookupSql);
-            $lookupStmt->bind_param("s",$phone);
-            $lookupStmt->execute();
-            $userResult =$lookupStmt->get_result();
-
-            // if user exists in database user table, then prepare to insert into user_order
-
-            if($userRow =$userResult->fetch_assoc()){
-                $member_user_id = $userRow['user_id'];
-            }
-
-            // if user DOES NOT exists in database user table, create new user
-                else {
-                        $createUserSql = "INSERT INTO user (user_name,
-                                                            user_phone_number)
-                                            VALUES ('Pending Username', ?)";
-                        $createStmt = $conn->prepare($createUserSql);
-                        $createStmt->bind_param("s", $phone);
-                        $createStmt->execute();
-                        $member_user_id =$createStmt->insert_id;
+                    $stmt = $conn->prepare($sql);
+                    $stmt->bind_param(
+                        "sisss",
+                        $order_title,
+                        $order_owner,
+                        $order_date,
+                        $order_close,
+                        $shop_name,
+                    );
                 }
             
-            // add user to user_order for participant list
-            addParticipantToOrder($conn, $order_id, $member_user_id);
-        } 
-    }
-    
-    // add options to database
-        if (!empty($options)) {
-            $option_list = explode(",", $options);
-            foreach ($option_list as $option) {
-                $option = trim($option);
-                if ($option === '') continue;
+                    $stmt->execute();
+                    $order_id = $stmt->insert_id;
 
-                $optionSql = "INSERT INTO order_options (order_id, option_name)
-                                VALUES (?, ?)";
-                $optionStmt = $conn->prepare($optionSql);
-                $optionStmt->bind_param(
-                    "is",
-                    $order_id,
-                    $option
-                );
-                $optionStmt->execute();
+            // establish user_order for participants - group
+            if(!empty($group_id)){
+                $groupMembersSql = " SELECT user_id
+                                        FROM group_members
+                                        WHERE group_id = ?";
+                $groupStmt = $conn->prepare($groupMembersSql);
+                $groupStmt->bind_param("i", $group_id);
+                $groupStmt->execute();
+                $groupMembers = $groupStmt->get_result();
+
+                while($member = $groupMembers->fetch_assoc()) {
+                    addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
+                
+                }
             }
-        }
 
-        header("Location: order_details.php?order_id=".$order_id);
-        exit();
+            //establish user_order for participants - additional members column
+            // first check whether phone numbers in additional members is in database user table
+                
+            $rawNewMembers = $_POST['new_members'] ?? '';
+            
+            list($validPhones, $invalidPhones) = parsePhoneList($rawNewMembers);
+
+            if(!empty($rawNewMembers)){
+                foreach ($validPhones as $phone) {
+
+                    $userLookupSql = "SELECT user_id
+                                        FROM user
+                                        WHERE user_phone_number = ?";
+                    $lookupStmt = $conn->prepare($userLookupSql);
+                    $lookupStmt->bind_param("s",$phone);
+                    $lookupStmt->execute();
+                    $userResult =$lookupStmt->get_result();
+
+                    // if user exists in database user table, then prepare to insert into user_order
+
+                    if($userRow =$userResult->fetch_assoc()){
+                        $member_user_id = $userRow['user_id'];
+                    }
+
+                    // if user DOES NOT exists in database user table, create new user
+                        else {
+                                $createUserSql = "INSERT INTO user (user_name,
+                                                                    user_phone_number)
+                                                    VALUES ('Pending Username', ?)";
+                                $createStmt = $conn->prepare($createUserSql);
+                                $createStmt->bind_param("s", $phone);
+                                $createStmt->execute();
+                                $member_user_id =$createStmt->insert_id;
+                        }
+                    
+                    // add user to user_order for participant list
+                    addParticipantToOrder($conn, $order_id, $member_user_id);
+                } 
+            }
+            
+            // add options to database
+                if (!empty($options)) {
+                    $option_list = explode(",", $options);
+                    foreach ($option_list as $option) {
+                        $option = trim($option);
+                        if ($option === '') continue;
+
+                        $optionSql = "INSERT INTO order_options (order_id, option_name)
+                                        VALUES (?, ?)";
+                        $optionStmt = $conn->prepare($optionSql);
+                        $optionStmt->bind_param(
+                            "is",
+                            $order_id,
+                            $option
+                        );
+                        $optionStmt->execute();
+                    }
+                }
+
+                header("Location: " . BASE_URL . "/orders/order_details.php?order_id=".$order_id);
+                exit();
+        }
+    
 
 }
 
@@ -189,6 +195,8 @@
                             
                             <label>Closing date and time:</label>
                             <input type="datetime-local" id="order_close" name="order_close" required>
+                            
+                            <?php foreach ($errors as $e): ?><p class="errorMsg"><?= htmlspecialchars($e); ?></p><?php endforeach; ?>
                             
                             <div>
                             <label>Group</label>

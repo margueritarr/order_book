@@ -1,7 +1,7 @@
 <?php
     require_once __DIR__ . '/../includes/auth_check.php';
 
-    $order_id = (int)($_GET['order_id'] ?? 0); 
+    $order_id = (int)($_POST['order_id'] ?? 0); 
 
     if ($order_id > 0) {
         $sql = "UPDATE orders
@@ -15,7 +15,7 @@
         $stmt->close();
     }
     
-    header("Location: list_orders.php");
+    header("Location: " . BASE_URL . "/orders/list_orders.php");
     exit();
 
 ?>

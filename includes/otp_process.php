@@ -29,16 +29,18 @@
     // send otp for registed users
     function sendOtpEmail($toEmail, $otp) {
         $mail = new PHPMailer(true);
+        
         try {
+            $cfg = require ROOT_PATH . '/includes/config.php';
             $mail->isSMTP();
-            $mail->Host       = 'smtp-relay.brevo.com';
+            $mail->Host       = $cfg['smtp_host'];
             $mail->SMTPAuth   = true;
-            $mail->Username   = 'c6398e001@smtp-brevo.com';
-            $mail->Password   = 'xsmtpsib-eea47220ef15e17fa0a90e743c87b8ee2fea7957fbf579be5d0d3d61df27816b-swkazm2EvJG0xQbW'; // Brevo STMP Key
+            $mail->Username   = $cfg['smtp_user'];
+            $mail->Password   = $cfg['smtp_pass'];
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
             $mail->Port       = 587;
 
-            $mail->setFrom('un2500032@student.unitar.com', 'Group Order Recording System');
+            $mail->setFrom($cfg['mail_from'], 'Group Order Recording System');
             $mail->addAddress($toEmail);
 
             $mail->isHTML(true);

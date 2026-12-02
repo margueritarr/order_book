@@ -17,7 +17,7 @@
 
             echo "Group created successfully.";
 
-            header("Location: edit_group.php?group_id=" . $new_group_id);
+            header("Location: " . BASE_URL . "/groups/edit_group.php?group_id=" . $new_group_id);
             exit();
         }
         

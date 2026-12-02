@@ -10,10 +10,11 @@
     if ($_SERVER['REQUEST_METHOD'] === 'POST'  && $order && $order['order_status'] === 'Active') {
         $action        = $_POST['action'] ?? '';
         $order_item_id = (int)($_POST['order_item_id'] ?? 0);
+        $custom_raw  = trim($_POST['custom_item'] ?? '');
+        $custom_item = ($custom_raw !== '') ? $custom_raw : null;
 
         if ($action === 'add') {
             $option_id   = !empty($_POST['option_id']) ? (int)$_POST['option_id'] : null;
-            $custom_item = !empty(trim($_POST['custom_item'])) ? trim($_POST['custom_item'] ?? '') : null;
             $quantity    = max(1, (int)($_POST['quantity'] ?? 1));
 
             // only allow one order submission - option selection or custom item
@@ -21,9 +22,7 @@
                 $error_message = "Please choose either a preset option OR enter a custom item, not both.";
             } elseif (empty($option_id) && empty($custom_item)) {
                 $error_message = "Please select a preset option or enter a custom item.";
-            } else {
-            
-            }
+            } 
 
             if (empty($error_message)) {
                 // check whether user has a user_order record for this order
@@ -50,7 +49,7 @@
                     $insUoStmt->execute();
                     $user_order_id = $insUoStmt->insert_id;
                 } else {
-                        header("Location: list_orders.php");
+                        header("Location: " . BASE_URL . "/orders/list_orders.php");
                         exit();
                 }
 
@@ -61,7 +60,7 @@
                     $insItemStmt->bind_param("iisi", $user_order_id, $option_id, $custom_item, $quantity);
                     $insItemStmt->execute();
 
-                header("Location: edit_my_order.php?order_id=" . $order_id);
+                header("Location: " . BASE_URL . "/orders/edit_my_order.php?order_id=" . $order_id);
                 exit();
                 }
             }
@@ -89,7 +88,7 @@
                 $updStmt->bind_param("isiii", $option_id, $custom_item, $quantity, $order_item_id, $user_id);
                 $updStmt->execute();
 
-                header("Location: edit_my_order.php?order_id=" . $order_id);
+                header("Location: " . BASE_URL . "/orders/edit_my_order.php?order_id=" . $order_id);
                 exit();
             }
         
@@ -102,7 +101,7 @@
             $delItemStmt->bind_param("iii", $order_item_id, $user_id, $order_id);
             $delItemStmt->execute();
 
-            header("Location: edit_my_order.php?order_id=" . $order_id);
+            header("Location: " . BASE_URL . "/orders/edit_my_order.php?order_id=" . $order_id);
             exit();
 
         } elseif ($action === 'opt_out') {
@@ -134,7 +133,7 @@
             }
 
             // redirect to order_details
-            header("Location: order_details.php?order_id=" . $order_id);
+            header("Location: " . BASE_URL . "/orders/order_details.php?order_id=" . $order_id);
             exit();
         }
     }
@@ -187,6 +186,9 @@
 
     <main class="editOrderMainContent">
         <div class="orderForm">
+            <?php if (!empty($error_message)): ?>
+                <h6 class="errorMsg"><?= htmlspecialchars($error_message); ?></h6>
+            <?php endif; ?>
             <?php if ($order): ?>
                 <h3><?= htmlspecialchars($order['order_title']); ?> (<?= htmlspecialchars($order['shop_name']); ?>)</h3>
                 <br>

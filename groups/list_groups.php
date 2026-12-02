@@ -32,6 +32,23 @@
         $stmt->bind_param("ii", $user_id, $user_id);
         $stmt->execute();
         $result = $stmt->get_result();
+    
+
+    
+        $groups = [];
+        while($row = $result->fetch_assoc()) {
+            $groupId = $row['group_id'];
+            if(!isset($groups[$groupId])){
+                $groups[$groupId] = [ 'group_name' =>$row['group_name'],
+                                        'owner_name' => $row['owner_name'] ?? 'Unknown',
+                                        'members' => [] ];
+            }
+
+            if(!empty($row['member_name'])){
+                $groups[$groupId]['members'][] = $row['member_name'];
+            }
+        }
+
 ?>
 
 <!DOCTYPE html>
@@ -53,30 +70,14 @@
             </div>    
 
             <div class = "groupsHeader">    
-                <a href="../groups/create_group.php" class="createGroupBtn"> Create New Group </a>
+                <a href="<?= BASE_URL; ?>/groups/create_group.php" class="createGroupBtn"> Create New Group </a>
             </div>
         </div>  
 
         <main class="mainContent">
             <div class="groupsCards">
-
-                <?php
-                    $groups = [];
-                    while($row = $result->fetch_assoc()) {
-                        $groupId = $row['group_id'];
-                        if(!isset($groups[$groupId])){
-                            $groups[$groupId] = [ 'group_name' =>$row['group_name'],
-                                                    'owner_name' => $row['owner_name'] ?? 'Unknown',
-                                                    'members' => [] ];
-                        }
-
-                        if(!empty($row['member_name'])){
-                            $groups[$groupId]['members'][] = $row['member_name'];
-                        }
-                    }
-
-                    foreach($groups as $groupId => $group):
-                ?>
+                <?php if($groups): 
+                    foreach($groups as $groupId => $group):?>
 
                     <div class="groupCard">
 
@@ -109,6 +110,10 @@
                     </div>
 
                 <?php endforeach; ?>
+            <?php else: ?>
+                    <h6>No groups found.</h6>
+            <?php endif; ?>  
+
 
             </div>
             
