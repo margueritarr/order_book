@@ -1,32 +1,30 @@
 <?php
     require_once __DIR__ . '/../includes/auth_check.php';
 
-    $sql = "
+    $sql = " SELECT
+                    g.group_id,
+                    g.group_name,
+                    owner.user_name AS owner_name,
+                    u.user_name AS member_name
 
-    SELECT
-        g.group_id,
-        g.group_name,
-        owner.user_name AS owner_name,
-        u.user_name AS member_name
+                FROM groups g
 
-    FROM groups g
+                LEFT JOIN user owner
+                    ON g.created_by = owner.user_id
 
-    LEFT JOIN user owner
-        ON g.created_by = owner.user_id
+                LEFT JOIN group_members gm
+                    ON g.group_id = gm.group_id
 
-    LEFT JOIN group_members gm
-        ON g.group_id = gm.group_id
+                LEFT JOIN user u
+                    ON gm.user_id = u.user_id
 
-    LEFT JOIN user u
-        ON gm.user_id = u.user_id
+                WHERE g.group_status = 'Active'
+                        AND (g.created_by = ?
+                            OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))
 
-    WHERE g.group_status = 'Active'
-            AND (g.created_by = ?
-                OR g.group_id IN (SELECT group_id FROM group_members WHERE user_id = ?))
-
-    ORDER BY
-        g.group_id,
-        u.user_name";
+                ORDER BY
+                    g.group_id,
+                    u.user_name";
 
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("ii", $user_id, $user_id);
@@ -95,7 +93,7 @@
                                     <?php endforeach;  ?>
 
                                 <?php if(count($group['members']) > 5):?><p> + 
-                                            <?= count($group['members']) - 5; ?>members</p>
+                                            <?= count($group['members']) - 5; ?> members</p>
                                 <?php endif; ?>
 
                             <?php else: ?>

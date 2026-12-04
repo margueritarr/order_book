@@ -4,6 +4,8 @@
     $group_id = $_GET['group_id'] ?? '';
     $group = null;
     $members = [];
+
+    
     
     // check if user is a member of the group to pull groups that members are in
     
@@ -27,7 +29,9 @@
         $checkAccessStmt = $conn->prepare($checkAccess);
         $checkAccessStmt->bind_param('iii',$group_id,$user_id,$user_id);
         $checkAccessStmt->execute();
-        $group = $checkAccessStmt->get_result()->fetch_assoc();                        
+        $group = $checkAccessStmt->get_result()->fetch_assoc(); 
+        
+        $isCreator = $group && ((int)$group['created_by'] === $user_id); 
     }
 
     
@@ -95,8 +99,10 @@
 
             <br>
 
-            <div class="groupActions">                
-                <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
+            <div class="groupActions">   
+                <?php if ($isCreator): ?>             
+                    <a href="edit_group.php?group_id=<?= $group_id; ?>" class="createGroupBtn"> Edit Group</a>
+                <?php endif; ?>
 
                 <!-- redirect to edit_group's delete group action -->
                 <?php if ((int)$group['created_by'] === $user_id): ?>

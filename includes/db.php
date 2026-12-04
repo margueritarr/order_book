@@ -4,6 +4,8 @@
     define('ROOT_PATH', dirname(__DIR__));
     define('BASE_URL', '/order_book');
 
+    define('APP_DEBUG', true); 
+
     // establish connection
     $servername = "localhost";
     $username = "root";

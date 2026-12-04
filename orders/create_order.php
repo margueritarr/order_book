@@ -6,7 +6,7 @@
     // retrieve groups involving logged in user as creator or group member
     $groupStmt = $conn->prepare("SELECT DISTINCT g.* 
                                 FROM groups g
-                                LEFT JOIN group_members gm 
+                                LEFT JOIN group_members gm  
                                     ON g.group_id = gm.group_id
                                 WHERE group_status = 'Active'
                                     AND (g.created_by = ? OR gm.user_id = ?)
@@ -33,6 +33,15 @@
         // dont allow closing time in the past
         if (strtotime($order_close) <= time()) 
             { $errors[] = "The closing time must be in the future."; }
+
+        $rawNewMembers = $_POST['new_members'] ?? '';
+        
+        list($validPhones, $invalidPhones) = parsePhoneList($rawNewMembers);
+
+            if (!empty($invalidPhones)) {
+                $errors[] = "These phone numbers are not valid: " . implode(', ', $invalidPhones) . ". Please correct or remove them.";
+            }
+
 
         if (empty($errors)) {
 
@@ -92,10 +101,9 @@
             //establish user_order for participants - additional members column
             // first check whether phone numbers in additional members is in database user table
                 
-            $rawNewMembers = $_POST['new_members'] ?? '';
             
-            list($validPhones, $invalidPhones) = parsePhoneList($rawNewMembers);
-
+            
+            
             if(!empty($rawNewMembers)){
                 foreach ($validPhones as $phone) {
 

@@ -3,9 +3,9 @@
 
     $ownerFilter = $_GET['owner'] ?? 'all';
     $allowedOwners = ['all', 'mine', 'others'];
-    if (!in_array($ownerFilter, $allowedOwners)) {
-        $ownerFilter = 'all';
-    }
+        if (!in_array($ownerFilter, $allowedOwners)) {
+            $ownerFilter = 'all';
+        }
 
     $currentPage = htmlspecialchars(basename($_SERVER['PHP_SELF']));
 
@@ -16,8 +16,7 @@
             FROM orders o
             LEFT JOIN user u ON o.order_owner = u.user_id
             LEFT JOIN groups g ON o.group_id = g.group_id
-            LEFT JOIN user_order uo ON o.order_id = uo.order_id AND uo.order_user = ?
-            WHERE ";
+            LEFT JOIN user_order uo ON o.order_id = uo.order_id AND uo.order_user = ?";
 
     if ($ownerFilter === 'mine') {
         $sql .= "o.order_owner = ?";

@@ -2,6 +2,7 @@
     require_once __DIR__ . '/../includes/auth_check.php';
 
     $group_id = (int)($_GET['group_id'] ?? 0);
+    $errors = [];
 
     // check if user is a member of the group to pull groups that members are in
 
@@ -37,11 +38,11 @@
         
         if ($action === 'remove_member' && $isCreator) {
              $remove_user_id = (int)($_POST['remove_user_id'] ?? 0);
-             if ($remove_user_id > 0) {
+             if ($remove_user_id > 0 && ($isCreator || $remove_user_id === $user_id)) {
                 $stmt = $conn->prepare("DELETE FROM group_members 
                                         WHERE group_id = ? 
                                         AND user_id = ?");
-
+    
                 $stmt->bind_param("ii", $group_id, $remove_user_id);
                 $stmt->execute();
              }
@@ -60,6 +61,10 @@
 
             $newMembers = $_POST['new_members'] ?? '';
             list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
+
+            if (!empty($invalidPhones)) { 
+                $errors[] = "These phone numbers were not added (invalid): " . implode(', ', $invalidPhones); }
+
                 
                 if (!empty($newMembers)) {
                 
@@ -87,12 +92,13 @@
                         $insStmt->bind_param("ii", $group_id, $member_user_id);
                         $insStmt->execute();
                     }
-
                 }
             }
 
-        header("Location: " . BASE_URL . "/groups/view_group.php?group_id=" . $group_id);
-        exit();
+        if (empty($errors)) {
+            header("Location: " . BASE_URL . "/groups/view_group.php?group_id=" . $group_id);
+            exit();
+        }
             
         }
     }
@@ -133,6 +139,7 @@
         </div>
 
             <main class="editGroupMainContent">
+                <?php foreach ($errors as $e): ?><p class="errorMsg"><?= htmlspecialchars($e); ?></p><?php endforeach; ?>
                 <div class="editGroupCard">
 
                 <?php if ($group): ?>

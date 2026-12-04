@@ -3,6 +3,18 @@
 
     $order_id = $_GET['order_id'] ?? 0;
 
+    // retrieve groups involving logged in user as creator or group member
+    $groupStmt = $conn->prepare("SELECT DISTINCT g.* 
+                                FROM groups g
+                                LEFT JOIN group_members gm 
+                                    ON g.group_id = gm.group_id
+                                WHERE group_status = 'Active'
+                                    AND (g.created_by = ? OR gm.user_id = ?)
+                                ORDER BY g.group_name ASC");
+    $groupStmt->bind_param("ii",$user_id,$user_id);
+    $groupStmt->execute();
+    $groups = $groupStmt->get_result();
+
     // verify that logged-in user is order_owner and fetch the order for amendment
     $orderStmt = $conn->prepare("SELECT * FROM orders 
                                     WHERE order_id = ? 
@@ -39,25 +51,33 @@
             $order_title = trim($_POST['order_title']);
             $shop_name   = trim($_POST['shop_name']);
             $order_close = $_POST['order_close'];
+            $group_id = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
 
             // dont allow closing time in the past
             if (strtotime($order_close) <= time()) 
                 { $errors[] = "The closing time must be in the future."; }
 
+            $newMembers = $_POST['new_members'] ?? '';
+
+            list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
+
+            if (!empty($invalidPhones)) {
+                $errors[] = "These phone numbers are not valid: " . implode(', ', $invalidPhones) . ". Please correct or remove them.";
+            }
            
-            if (empty($errors)) {
+            
                 // change order details - title, date, shop name, closing time
                 $updStmt = $conn->prepare("UPDATE orders 
-                                            SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, order_status = 'Active' 
+                                            SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, group_id = ?, order_status = 'Active' 
                                             WHERE order_id = ?");
-                $updStmt->bind_param("ssssi", $order_date, $order_title, $shop_name, $order_close, $order_id);
+                $updStmt->bind_param("ssssii", $order_date, $order_title, $shop_name, $order_close, $group_id, $order_id);
                 $updStmt->execute();
 
 
                 // insert user as order participant using phone number
-                $newMembers = $_POST['new_members'] ?? '';
                 
-                list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
+                
+                
 
                 if (!empty($newMembers)) {
                     foreach ($validPhones as $phone) {
@@ -85,6 +105,22 @@
                         addParticipantToOrder($conn, $order_id, $member_user_id);
                     }
                 }
+
+                if(!empty($group_id)){
+                $groupMembersSql = " SELECT user_id
+                                        FROM group_members
+                                        WHERE group_id = ?";
+                $groupStmt = $conn->prepare($groupMembersSql);
+                $groupStmt->bind_param("i", $group_id);
+                $groupStmt->execute();
+                $groupMembers = $groupStmt->get_result();
+
+                while($member = $groupMembers->fetch_assoc()) {
+                    addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
+                
+                }
+            }
+            
                 // add new option
                 $options = $_POST['newOptions'] ?? '';
 
@@ -101,7 +137,12 @@
                             $optionStmt->execute();
                         }
                     }
-            }           
+                    
+                if (empty($errors)) {
+                    header("Location: " . BASE_URL . "/orders/order_details.php?order_id=" . $order_id);
+                    exit();
+                }
+                      
         }
         
         if ($action === 'remove_option') {
@@ -126,8 +167,7 @@
         }
 
     
-    header("Location: " . BASE_URL . "/orders/order_details.php?order_id=".$order_id);
-        exit();
+    
     }
 
 
@@ -177,6 +217,9 @@
         <main class="editOrderMainContent">
             <div class="orderForm">
                 <?php if ($order): ?>
+                    <?php foreach ($errors as $e): ?>
+                        <p class="errorMsg"><?= htmlspecialchars($e); ?></p>
+                    <?php endforeach; ?>
                 <form method="POST">
 
                     <h6>Owner: <?= htmlspecialchars($_SESSION['user_name']); ?></h6>
@@ -190,7 +233,7 @@
                     <input type="text" id="order_title" name="order_title" value="<?=htmlspecialchars($order['order_title'] ?? 'None');?>">
 
                     <label>Shop Name:</label>
-                    <input type="text" id="shop_name" name="shop_name" value="<?= htmlspecialchars($order['shop_name']) ?? 'None' ; ?>">
+                    <input type="text" id="shop_name" name="shop_name" value="<?= htmlspecialchars($order['shop_name'] ?? 'None'); ?>">
                     
                     <label>Closing date and time:</label>
                     <input type="datetime-local" id="order_close" name="order_close" value="<?= !empty($order['order_close']) ? date('Y-m-d\TH:i', strtotime($order['order_close'])) : ''; ?>">
@@ -208,7 +251,7 @@
                      <table class="participantOrdersTable">
                         <tr>
                             <th>Name</th>
-                            <th>Group</th>
+                            <th>Phone Number</th>
                             <th>Remove</th>
                         </tr>
 
@@ -236,6 +279,17 @@
                     </table>
                     <input type="hidden" id="remove_user_order_id" name="remove_user_order_id" value="">
                     <br>
+
+                    <div>
+                        <label>Group</label>
+                            <select name="group_id">
+                                <option value="">Select Group</option>
+                                    <?php while($group = $groups->fetch_assoc()) { ?>
+                                        <option value="<?= $group['group_id']; ?>" <?= ($group['group_id'] == ($order['group_id'] ?? 0)) ? 'selected' : ''; ?>>
+                                                        <?= htmlspecialchars($group['group_name']); ?></option>
+                                    <?php } ?>
+                            </select>
+                    </div>
 
                     <h6>Add New Members:</h6>
                     <label>Enter phone number:</label>

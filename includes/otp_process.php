@@ -21,7 +21,10 @@
         $stmt->execute();
 
         // local dev log - read the OTP in includes/otp_dev.log for testing
-        file_put_contents(__DIR__ . '/otp_dev.log', date('Y-m-d H:i:s') . " | {$email} | OTP: {$otp}\n", FILE_APPEND);
+        if (defined('APP_DEBUG') && APP_DEBUG) { 
+            file_put_contents(__DIR__ . '/otp_dev.log', date('Y-m-d H:i:s') . " | {$email} | OTP: {$otp}\n", FILE_APPEND);
+            }
+
 
         return sendOtpEmail($email, $otp);
     }

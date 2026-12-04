@@ -1,9 +1,9 @@
 <?php
     if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-
-        require_once __DIR__ . '/includes/db.php';
+        session_start();        
     }
+
+    require_once __DIR__ . '/includes/db.php';
 
     if (isset($_SESSION['user_id'])) {
         header("Location: " . BASE_URL . "/homepage.php");
@@ -11,6 +11,7 @@
     }
 
     $step   = $_GET['step'] ?? 'phone';
+        if (!in_array($step, ['phone', 'email', 'otp'], true)) { $step = 'phone'; } // restrict step to allowed values only, otherwise return to phone
     $phone  = htmlspecialchars($_GET['phone'] ?? '');
     $error  = $_GET['error'] ?? '';
     $resent = isset($_GET['resent']);
@@ -19,7 +20,7 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>Group Order Recording System</title> <br>
+        <title>Group Order Recording System</title>
         <link rel="stylesheet" href="css/style.css">
     </head>
 
@@ -59,7 +60,7 @@
 
                     <?php if ($step === 'phone'): ?>
                         <h2>Enter your phone number:</h2>
-                            <input type="tel" id="loginPhoneNo" name="phone" placeholder="601112345678"
+                            <input type="tel" id="loginPhoneNo" name="phone" placeholder="60xxxxxxxxxx"
                                 pattern="^(601|01)[0-9]{8,9}$" minlength="10" maxlength="12" inputmode="numeric" autofocus required>
                         <br>
                         <button type="submit" id="loginBtn">Continue</button>
