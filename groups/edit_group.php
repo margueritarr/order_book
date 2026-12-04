@@ -13,9 +13,9 @@
                             LEFT JOIN group_members gm ON g.group_id = gm.group_id
                             WHERE g.group_id = ? 
                                 AND g.group_status = 'Active' 
-                                AND (g.created_by = ? OR gm.user_id = ?)";
+                                AND (g.created_by = ?)";
         $checkAccessStmt = $conn->prepare($checkAccess);
-        $checkAccessStmt->bind_param('iii',$group_id,$user_id,$user_id);
+        $checkAccessStmt->bind_param('ii',$group_id,$user_id);
         $checkAccessStmt->execute();
         $group = $checkAccessStmt->get_result()->fetch_assoc();
         
@@ -26,57 +26,54 @@
         $action = $_POST['action'] ?? '';
 
         if ($action === 'delete_group' && $isCreator) {
-            $stmt = $conn->prepare("UPDATE groups
-                                        SET group_status = 'Deleted'
-                                        WHERE group_id = ?");
+            $stmt = $conn->prepare("UPDATE groups SET group_status = 'Deleted' WHERE group_id = ?");
             $stmt->bind_param("i", $group_id);
             $stmt->execute();
 
             header("Location: " . BASE_URL . "/groups/list_groups.php");
             exit();
         }
-        
+
         if ($action === 'remove_member' && $isCreator) {
-             $remove_user_id = (int)($_POST['remove_user_id'] ?? 0);
-             if ($remove_user_id > 0 && ($isCreator || $remove_user_id === $user_id)) {
-                $stmt = $conn->prepare("DELETE FROM group_members 
-                                        WHERE group_id = ? 
-                                        AND user_id = ?");
-    
+            $remove_user_id = (int)($_POST['remove_user_id'] ?? 0);
+            if ($remove_user_id > 0) {
+                $stmt = $conn->prepare("DELETE FROM group_members WHERE group_id = ? AND user_id = ?");
                 $stmt->bind_param("ii", $group_id, $remove_user_id);
-                $stmt->execute();
-             }
-
-        }
-
-        if ($action === 'save_changes' && $isCreator) {
-            $new_group_name = $_POST['group_name'] ?? '';
-            if (!empty($new_group_name)) {
-                $stmt = $conn->prepare("UPDATE groups
-                                            SET group_name = ?
-                                            WHERE group_id = ?");
-                $stmt->bind_param("si", $new_group_name, $group_id);
                 $stmt->execute();
             }
 
-            $newMembers = $_POST['new_members'] ?? '';
+            header("Location: " . BASE_URL . "/groups/edit_group.php?group_id=" . $group_id);
+            exit();
+        }
+
+        if ($action === 'save_changes' && $isCreator) {
+            $new_group_name = trim($_POST['group_name'] ?? '');
+            $newMembers     = $_POST['new_members'] ?? '';
+
+            if (textLength($new_group_name) > 100) {
+                $errors[] = "The group name can be at most 100 characters.";
+            }
+
             list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
+            if (!empty($invalidPhones)) {
+                $errors[] = "These phone numbers were not added (invalid): " . implode(', ', $invalidPhones);
+            }
 
-            if (!empty($invalidPhones)) { 
-                $errors[] = "These phone numbers were not added (invalid): " . implode(', ', $invalidPhones); }
+            if (empty($errors)) {
+                if ($new_group_name !== '') {
+                    $stmt = $conn->prepare("UPDATE groups SET group_name = ? WHERE group_id = ?");
+                    $stmt->bind_param("si", $new_group_name, $group_id);
+                    $stmt->execute();
+                }
 
-                
-                if (!empty($newMembers)) {
-                
                 foreach ($validPhones as $phone) {
-
                     $lookupStmt = $conn->prepare("SELECT user_id FROM user WHERE user_phone_number = ?");
                     $lookupStmt->bind_param("s", $phone);
                     $lookupStmt->execute();
                     $userRes = $lookupStmt->get_result();
 
                     if ($uRow = $userRes->fetch_assoc()) {
-                        $member_user_id = $uRow['user_id'];
+                        $member_user_id = (int)$uRow['user_id'];
                     } else {
                         $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) VALUES ('Pending Username', ?)");
                         $createStmt->bind_param("s", $phone);
@@ -93,13 +90,10 @@
                         $insStmt->execute();
                     }
                 }
-            }
 
-        if (empty($errors)) {
-            header("Location: " . BASE_URL . "/groups/view_group.php?group_id=" . $group_id);
-            exit();
-        }
-            
+                header("Location: " . BASE_URL . "/groups/view_group.php?group_id=" . $group_id);
+                exit();
+            }
         }
     }
 

@@ -47,102 +47,88 @@
         }
 
         if ($action === 'save_changes') {
-            $order_date  = $_POST['order_date'];
-            $order_title = trim($_POST['order_title']);
-            $shop_name   = trim($_POST['shop_name']);
-            $order_close = $_POST['order_close'];
-            $group_id = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
+            $order_date   = $_POST['order_date'];
+            $order_title  = trim($_POST['order_title']);
+            $shop_name    = trim($_POST['shop_name']);
+            $order_close  = $_POST['order_close'];
+            $new_group_id = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
 
             // dont allow closing time in the past
-            if (strtotime($order_close) <= time()) 
+            if (strtotime($order_close) <= time())
                 { $errors[] = "The closing time must be in the future."; }
 
+            //restrict characters
+            if (textLength($order_title) > 100 || textLength($shop_name) > 100) {
+                $errors[] = "The title and shop name can be at most 100 characters.";
+            }
+
+            // the group must be one the owner created or belongs to
+            if ($new_group_id !== null && !userCanUseGroup($conn, $new_group_id, $user_id)) {
+                $errors[] = "Please choose one of your own groups.";
+            }
+
             $newMembers = $_POST['new_members'] ?? '';
-
             list($validPhones, $invalidPhones) = parsePhoneList($newMembers);
-
             if (!empty($invalidPhones)) {
                 $errors[] = "These phone numbers are not valid: " . implode(', ', $invalidPhones) . ". Please correct or remove them.";
             }
-           
-            
-                // change order details - title, date, shop name, closing time
-                $updStmt = $conn->prepare("UPDATE orders 
-                                            SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, group_id = ?, order_status = 'Active' 
-                                            WHERE order_id = ?");
-                $updStmt->bind_param("ssssii", $order_date, $order_title, $shop_name, $order_close, $group_id, $order_id);
-                $updStmt->execute();
 
+            $option_list = [];
+            foreach (explode(",", $_POST['newOptions'] ?? '') as $opt) {
+                $opt = trim($opt);
+                if ($opt === '') continue;
+                if (textLength($opt) > 100) { $errors[] = "Each option can be at most 100 characters."; break; }
+                $option_list[] = $opt;
+            }
 
-                // insert user as order participant using phone number
-                
-                
-                
+            // save only when every check passed
+            if (empty($errors)) {
+                $conn->begin_transaction();
+                try {
+                    $updStmt = $conn->prepare("UPDATE orders
+                                                SET order_date = ?, order_title = ?, shop_name = ?, order_close = ?, group_id = ?, order_status = 'Active'
+                                                WHERE order_id = ?");
+                    $updStmt->bind_param("ssssii", $order_date, $order_title, $shop_name, $order_close, $new_group_id, $order_id);
+                    $updStmt->execute();
 
-                if (!empty($newMembers)) {
                     foreach ($validPhones as $phone) {
-
-                        // look up user in database first
-                        $lookupStmt = $conn->prepare("SELECT user_id 
-                                                        FROM user 
-                                                        WHERE user_phone_number = ?");
+                        $lookupStmt = $conn->prepare("SELECT user_id FROM user WHERE user_phone_number = ?");
                         $lookupStmt->bind_param("s", $phone);
                         $lookupStmt->execute();
-                        $userRes = $lookupStmt->get_result();
-
-                        // if user exists, then insert as participant, else create new user with phone number
-                        if ($uRow = $userRes->fetch_assoc()) {
+                        if ($uRow = $lookupStmt->get_result()->fetch_assoc()) {
                             $member_user_id = (int)$uRow['user_id'];
                         } else {
-                            $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) 
-                                                                    VALUES ('Pending Username', ?)");
+                            $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number) VALUES ('Pending Username', ?)");
                             $createStmt->bind_param("s", $phone);
                             $createStmt->execute();
                             $member_user_id = $createStmt->insert_id;
                         }
-
-                        // check user_order, if no current user_order, then insert  
                         addParticipantToOrder($conn, $order_id, $member_user_id);
                     }
-                }
 
-                if(!empty($group_id)){
-                $groupMembersSql = " SELECT user_id
-                                        FROM group_members
-                                        WHERE group_id = ?";
-                $groupStmt = $conn->prepare($groupMembersSql);
-                $groupStmt->bind_param("i", $group_id);
-                $groupStmt->execute();
-                $groupMembers = $groupStmt->get_result();
-
-                while($member = $groupMembers->fetch_assoc()) {
-                    addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
-                
-                }
-            }
-            
-                // add new option
-                $options = $_POST['newOptions'] ?? '';
-
-                if (!empty($options)) {
-                        $option_list = explode(",", $options);
-                        foreach ($option_list as $option) {
-                            $option = trim($option);
-                            if ($option === '') continue;
-
-                            $optionSql = "INSERT INTO order_options (order_id, option_name)
-                                                VALUES (?, ?)";
-                            $optionStmt = $conn->prepare($optionSql);
-                            $optionStmt->bind_param("is",$order_id,$option);
-                            $optionStmt->execute();
-                        }
-                    }
                     
+                    // does not re-add people the owner has removed when group selected
+                    if ($new_group_id !== null && $new_group_id !== (int)($order['group_id'] ?? 0)) {
+                        addGroupMembersToOrder($conn, $order_id, $new_group_id);
+                    }
+
+                    foreach ($option_list as $opt) {
+                        $optionStmt = $conn->prepare("INSERT INTO order_options (order_id, option_name) VALUES (?, ?)");
+                        $optionStmt->bind_param("is", $order_id, $opt);
+                        $optionStmt->execute();
+                    }
+
+                    $conn->commit();
+                } catch (Throwable $ex) {
+                    $conn->rollback();
+                    $errors[] = "The changes could not be saved. Please check your entries and try again.";
+                }
+
                 if (empty($errors)) {
                     header("Location: " . BASE_URL . "/orders/order_details.php?order_id=" . $order_id);
                     exit();
                 }
-                      
+            }
         }
         
         if ($action === 'remove_option') {

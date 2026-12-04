@@ -22,7 +22,9 @@
                 $error_message = "Please choose either a preset option OR enter a custom item, not both.";
             } elseif (empty($option_id) && empty($custom_item)) {
                 $error_message = "Please select a preset option or enter a custom item.";
-            } 
+            } elseif (!empty($option_id) && !optionBelongsToOrder($conn, $option_id, $order_id)) {
+                $error_message = "That option does not belong to this order.";
+            }
 
             if (empty($error_message)) {
                 // check whether user has a user_order record for this order
@@ -75,6 +77,8 @@
                 $error_message = "Please choose either a preset option OR enter a custom item, not both.";
             } elseif (empty($option_id) && empty($custom_item)) {
                 $error_message = "Please select a preset option or enter a custom item.";
+            } elseif (!empty($option_id) && !optionBelongsToOrder($conn, $option_id, $order_id)) {
+                $error_message = "That option does not belong to this order.";
             }
             
             if (empty($error_message)) {
@@ -83,9 +87,10 @@
                                 ON oi.user_order_id = uo.user_order_id
                             SET oi.option_id = ?, oi.custom_item = ?, oi.order_quantity = ?
                             WHERE oi.order_item_id = ? 
-                                AND uo.order_user = ?";
+                                AND uo.order_user = ?
+                                AND uo.order_id = ?";
                 $updStmt = $conn->prepare($updSql);
-                $updStmt->bind_param("isiii", $option_id, $custom_item, $quantity, $order_item_id, $user_id);
+                $updStmt->bind_param("isiiii", $option_id, $custom_item, $quantity, $order_item_id, $user_id, $order_id);
                 $updStmt->execute();
 
                 header("Location: " . BASE_URL . "/orders/edit_my_order.php?order_id=" . $order_id);
@@ -226,6 +231,7 @@
                     <?php endwhile; ?>
                 <?php endif; ?>
 
+                <?php if ($order['order_status'] === 'Active'): ?>
                 <!-- add new order or add additional order on top of existing order  -->
                 <h6>Add New Item to Order:</h6>
                 <form method="POST" class="editMyOrderForm">
@@ -240,7 +246,7 @@
                             <?php endforeach; ?>
                         </select>
                     <?php endif; ?>
-
+                
                     <label>Or Custom Item:</label>
                     <input type="text" name="custom_item" placeholder="Enter item name">
 
@@ -252,11 +258,15 @@
                         <button type="submit" name="action" value="opt_out" class="createOrderBtn">Opt Out of Order</button>
                     </div>
                 </form>
+                <?php else: ?>
+                    <h6>This order is closed.</h6>
+                <?php endif; ?>
                 <div class="centerAlignBtn">                    
                     <a href="order_details.php?order_id=<?= $order_id; ?>" class="duplicateBtn">Back to Order Details</a>
                 </div>
+
             <?php else: ?>
-                <p>Order not found.</p>
+                <h6>Order not found.</h6>
             <?php endif; ?>
         </div>
     </main>

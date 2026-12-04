@@ -93,4 +93,39 @@
         $stmt->execute();
         return $stmt->get_result()->num_rows > 0;
     }
+
+    // restrict characters in input
+    function textLength($text) {
+        return function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : preg_match_all('/./us', $text);
+    }
+
+    // restrict user's group selection
+    function userCanUseGroup($conn, $group_id, $user_id) {
+        $stmt = $conn->prepare("SELECT 1 FROM groups g
+                                LEFT JOIN group_members gm ON g.group_id = gm.group_id
+                                WHERE g.group_id = ? AND g.group_status = 'Active'
+                                AND (g.created_by = ? OR gm.user_id = ?) LIMIT 1");
+        $stmt->bind_param("iii", $group_id, $user_id, $user_id);
+        $stmt->execute();
+        return $stmt->get_result()->num_rows > 0;
+    }
+
+    // add every member of a group to an order and skip duplicates
+    function addGroupMembersToOrder($conn, $order_id, $group_id) {
+        $stmt = $conn->prepare("SELECT user_id FROM group_members WHERE group_id = ?");
+        $stmt->bind_param("i", $group_id);
+        $stmt->execute();
+        $members = $stmt->get_result();
+        while ($m = $members->fetch_assoc()) {
+            addParticipantToOrder($conn, $order_id, (int)$m['user_id']);
+        }
+    }
+
+    // restrict user's option selection
+    function optionBelongsToOrder($conn, $option_id, $order_id) {
+        $stmt = $conn->prepare("SELECT 1 FROM order_options WHERE option_id = ? AND order_id = ? LIMIT 1");
+        $stmt->bind_param("ii", $option_id, $order_id);
+        $stmt->execute();
+        return $stmt->get_result()->num_rows > 0;
+    }
 ?>
