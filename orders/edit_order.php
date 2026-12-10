@@ -33,9 +33,10 @@
         if ($action === 'remove_participant') {
             $remove_uo_id = (int)($_POST['remove_user_order_id'] ?? 0);
             if ($remove_uo_id > 0) {
-                $delItems = $conn->prepare("DELETE FROM order_items 
-                                            WHERE user_order_id = ?");
-                $delItems->bind_param("i", $remove_uo_id);
+                $delItems = $conn->prepare("DELETE oi FROM order_items oi
+                            JOIN user_order uo ON oi.user_order_id = uo.user_order_id
+                            WHERE uo.user_order_id = ? AND uo.order_id = ?");
+$delItems->bind_param("ii", $remove_uo_id, $order_id);
                 $delItems->execute();
 
                 $delUo = $conn->prepare("DELETE FROM user_order 
@@ -184,6 +185,8 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset = "UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Edit order</title>
         <link rel="stylesheet" href="../css/style.css">
     </head>

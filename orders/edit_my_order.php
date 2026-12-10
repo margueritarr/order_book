@@ -15,7 +15,7 @@
 
         if ($action === 'add') {
             $option_id   = !empty($_POST['option_id']) ? (int)$_POST['option_id'] : null;
-            $quantity    = max(1, (int)($_POST['quantity'] ?? 1));
+            $quantity    = min(99, max(1, (int)($_POST['quantity'] ?? 1)));
 
             // only allow one order submission - option selection or custom item
             if (!empty($option_id) && !empty($custom_item)) {
@@ -24,6 +24,8 @@
                 $error_message = "Please select a preset option or enter a custom item.";
             } elseif (!empty($option_id) && !optionBelongsToOrder($conn, $option_id, $order_id)) {
                 $error_message = "That option does not belong to this order.";
+            } elseif (!empty($custom_item) && textLength($custom_item) > 100) {
+                $error_message = "The custom item can be at most 100 characters.";
             }
 
             if (empty($error_message)) {
@@ -71,7 +73,7 @@
         } elseif ($action === 'update' && $order_item_id > 0) {
             $option_id   = !empty($_POST['option_id']) ? (int)$_POST['option_id'] : null;
             $custom_item = !empty(trim($_POST['custom_item'] ?? '')) ? trim($_POST['custom_item'] ?? '') : null;
-            $quantity    = max(1, (int)($_POST['quantity'] ?? 1));
+            $quantity    = min(99, max(1, (int)($_POST['quantity'] ?? 1)));
 
             if (!empty($option_id) && !empty($custom_item)) {
                 $error_message = "Please choose either a preset option OR enter a custom item, not both.";
@@ -79,6 +81,8 @@
                 $error_message = "Please select a preset option or enter a custom item.";
             } elseif (!empty($option_id) && !optionBelongsToOrder($conn, $option_id, $order_id)) {
                 $error_message = "That option does not belong to this order.";
+            } elseif (!empty($custom_item) && textLength($custom_item) > 100) {
+                $error_message = "The custom item can be at most 100 characters.";
             }
             
             if (empty($error_message)) {
@@ -175,6 +179,8 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset = "UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Order</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>

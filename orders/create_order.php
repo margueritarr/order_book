@@ -58,9 +58,8 @@
         if (empty($errors)) {
             // save order before submit
             $conn->begin_transaction();      
-            try {
-
-                    // if group is not selected, then use group_id='null'
+            try {   
+                
                     if(!empty($group_id)){
                         $sql = "INSERT INTO orders
                                 (order_title, order_owner, order_date, order_close, shop_name, group_id, order_status)
@@ -90,27 +89,16 @@
                             $order_owner,
                             $order_date,
                             $order_close,
-                            $shop_name,
+                            $shop_name
                         );
                     }
-            
+
                     $stmt->execute();
                     $order_id = $stmt->insert_id;
 
                     // establish user_order for participants - group
                     if(!empty($group_id)){
-                        $groupMembersSql = " SELECT user_id
-                                                FROM group_members
-                                                WHERE group_id = ?";
-                        $groupStmt = $conn->prepare($groupMembersSql);
-                        $groupStmt->bind_param("i", $group_id);
-                        $groupStmt->execute();
-                        $groupMembers = $groupStmt->get_result();
-
-                        while($member = $groupMembers->fetch_assoc()) {
-                            addParticipantToOrder($conn, $order_id, (int)$member['user_id']);
-                        
-                        }
+                        addGroupMembersToOrder($conn, $order_id, $group_id);
                     }
 
                     //establish user_order for participants - additional members column
@@ -188,6 +176,8 @@
 
 <html>
 <head>
+    <meta charset = "UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create Order</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>

@@ -1,26 +1,24 @@
 <?php
     require_once __DIR__ . '/../includes/auth_check.php';
 
+    $errorMsg = '';
+
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-        $group_name = $_POST['group_name'];
-        
-        if (!empty($group_name)) {
+        $group_name = trim($_POST['group_name']);
+
+        if (textLength($group_name) > 100) {
+            $errorMsg = "The group name can be at most 100 characters.";
+        } elseif ($group_name !== '') {
             $sql = "INSERT INTO groups (group_name, created_by, group_status)
                 VALUES (?, ?,'Active')";
-
             $stmt = $conn->prepare($sql);
             $stmt->bind_param("si", $group_name, $user_id);
             $stmt->execute();
 
-            $new_group_id = $stmt->insert_id;
-
-            echo "Group created successfully.";
-
-            header("Location: " . BASE_URL . "/groups/edit_group.php?group_id=" . $new_group_id);
+            header("Location: " . BASE_URL . "/groups/edit_group.php?group_id=" . $stmt->insert_id);
             exit();
         }
-        
     }
 
 ?>
@@ -32,7 +30,8 @@
     <title>Create new group</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>
-
+    <meta charset = "UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <body>
 
     <?php include ROOT_PATH . '/includes/header.php'; ?>

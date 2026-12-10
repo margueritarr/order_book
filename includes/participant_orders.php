@@ -18,14 +18,11 @@
             LEFT JOIN user u 
                 ON uo.order_user = u.user_id
 
-            LEFT JOIN group_members gm 
-            ON uo.order_user = gm.user_id AND gm.group_id = o.group_id
-
             LEFT JOIN groups g 
-            ON gm.group_id = g.group_id
+                ON uo.added_via_group_id = g.group_id
                         
             LEFT JOIN order_items oi 
-            ON uo.user_order_id = oi.user_order_id
+                ON uo.user_order_id = oi.user_order_id
         
             LEFT JOIN order_options oo 
             ON oi.option_id = oo.option_id

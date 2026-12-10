@@ -69,7 +69,7 @@
     }
 
     // establish user_order for all participants - from group and individual/additional members
-    function addParticipantToOrder($conn, $order_id, $participant_id) {
+    function addParticipantToOrder($conn, $order_id, $participant_id,  $group_id = null) {
         $checkParticipant = $conn->prepare("SELECT 1 
                                                 FROM user_order 
                                                 WHERE order_id = ? 
@@ -78,11 +78,18 @@
         $checkParticipant->execute();
 
         if ($checkParticipant->get_result()->num_rows === 0 ) {
-            $insertParticipantStmt =  $conn->prepare("INSERT INTO user_order (order_id,order_user)
-                                                                            VALUES (?,?)");
-            $insertParticipantStmt->bind_param("ii",$order_id, $participant_id);
-            $insertParticipantStmt->execute();
+            if ($group_id !== null) {
+                $insertParticipantStmt =  $conn->prepare("INSERT INTO user_order (order_id,order_user, added_via_group_id)
+                                                                                VALUES (?,?,?)");
+                $insertParticipantStmt->bind_param("iii",$order_id, $participant_id, $group_id);
+            
+            } else {
+                $insertParticipantStmt = $conn->prepare("INSERT INTO user_order (order_id, order_user, added_via_group_id) VALUES (?, ?, NULL)");
+                $insertParticipantStmt->bind_param("ii", $order_id, $participant_id);
+            }
+        $insertParticipantStmt->execute();
         }
+        
         
     }
 
@@ -116,8 +123,9 @@
         $stmt->bind_param("i", $group_id);
         $stmt->execute();
         $members = $stmt->get_result();
+
         while ($m = $members->fetch_assoc()) {
-            addParticipantToOrder($conn, $order_id, (int)$m['user_id']);
+            addParticipantToOrder($conn, $order_id, (int)$m['user_id'], (int)$group_id);
         }
     }
 

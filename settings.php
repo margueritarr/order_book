@@ -13,6 +13,8 @@
 
         if (empty($new_name)) {
             $errorMsg = "Please enter your name.";
+        } elseif (textLength($new_name) > 30) {
+            $errorMsg = "Your name can be at most 30 characters.";
         } elseif ($new_phone === false) {
             $errorMsg = "Please enter a valid Malaysian mobile number (e.g., 601112345678 or 01112345678).";
         } elseif (!$new_email) {
@@ -68,6 +70,8 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset = "UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Group Order Recording System</title>
         <link rel="stylesheet" href="css/style.css">
     </head>
