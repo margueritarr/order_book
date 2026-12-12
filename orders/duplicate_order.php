@@ -15,8 +15,15 @@
         $order_close = $_POST['order_close'];
         $group_id    = !empty($sourceOrder['group_id']) ? (int)$sourceOrder['group_id'] : null;
 
-        // order_close restrict date in past
-        if (strtotime($order_close) <= time()) { $errors[] = "The closing time must be in the future."; }
+        // dont allow closing time in the past
+        if (strtotime($order_close) <= time()) 
+            { $errors['order_close'] = "The closing time must be in the future."; }
+
+        if (strtotime($order_date) <= time()) 
+            { $errors['order_date'] = "The order date must be in the future."; }
+
+        if (strtotime($order_close) >= strtotime($order_date)) 
+            { $errors['order_period'] = "The order close date must be prior to order date."; }
         
         // order title - restrict characters
         if (textLength($order_title) > 100 || textLength($shop_name) > 100) {

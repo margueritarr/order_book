@@ -55,8 +55,14 @@ $delItems->bind_param("ii", $remove_uo_id, $order_id);
             $new_group_id = !empty($_POST['group_id']) ? (int)$_POST['group_id'] : null;
 
             // dont allow closing time in the past
-            if (strtotime($order_close) <= time())
-                { $errors[] = "The closing time must be in the future."; }
+            if (strtotime($order_close) <= time()) 
+                { $errors['order_close'] = "The closing time must be in the future."; }
+
+            if (strtotime($order_date) <= time()) 
+                { $errors['order_date'] = "The order date must be in the future."; }
+
+            if (strtotime($order_close) >= strtotime($order_date)) 
+                { $errors['order_period'] = "The order close date must be prior to order date."; }
 
             //restrict characters
             if (textLength($order_title) > 100 || textLength($shop_name) > 100) {

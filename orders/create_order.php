@@ -32,7 +32,13 @@
 
         // dont allow closing time in the past
         if (strtotime($order_close) <= time()) 
-            { $errors[] = "The closing time must be in the future."; }
+            { $errors['order_close'] = "The closing time must be in the future."; }
+
+        if (strtotime($order_date) <= time()) 
+            { $errors['order_date'] = "The order date must be in the future."; }
+
+        if (strtotime($order_close) >= strtotime($order_date)) 
+            { $errors['order_period'] = "The order close date must be prior to order date."; }
 
         $rawNewMembers = $_POST['new_members'] ?? '';
 
@@ -203,7 +209,9 @@
                             <h6>Order Details:</h6>
                             <label>Date:</label>
                             <input type="datetime-local" id="order_date" name="order_date" required>
-                            
+                            <?php if(!empty($errors['order_date'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_date']); ?></p><?php endif; ?>
+                            <?php if(!empty($errors['order_period'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_period']); ?></p><?php endif; ?>
+
                             <label>Title:</label>
                             <input type="text" id="order_title" name="order_title" required>
 
@@ -213,7 +221,7 @@
                             <label>Closing date and time:</label>
                             <input type="datetime-local" id="order_close" name="order_close" required>
                             
-                            <?php foreach ($errors as $e): ?><p class="errorMsg"><?= htmlspecialchars($e); ?></p><?php endforeach; ?>
+                            <?php if(!empty($errors['order_close'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_close']); ?></p><?php endif; ?>
                             
                             <div>
                             <label>Group</label>

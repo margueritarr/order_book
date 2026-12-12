@@ -118,7 +118,7 @@
                 <a href="<?= BASE_URL; ?>/orders/create_order.php?group_id=<?= $group_id; ?>" class="createOrderBtn"> Create New Order </a>
             </div>
             <?php else: ?>
-                <p>Group not found or you do not have access to view it.</p>
+                <h6>Group not found or you do not have access to view it.</h6>
             <?php endif; ?>
         </main>
 
