@@ -321,7 +321,7 @@ header{
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-#loginPhoneNo , #loginPassword, #loginEmail, #loginOtp {
+#loginPhoneNo , #loginPassword, #regPassword, #confirmPassword {
     margin-top: 10px;
     margin-bottom: 10px;
     padding: 10px;
@@ -671,6 +671,18 @@ header{
     padding: 20px;
     margin: 10px;
     width: 600px;
+    border-radius: 10px;
+    border: 2px solid var(--yellow-500)   
+}
+
+.passwordCard {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--green-400);
+    background-color: var(--yellow-300);
+    padding: 20px;
+    margin: 10px;
     border-radius: 10px;
     border: 2px solid var(--yellow-500)   
 }

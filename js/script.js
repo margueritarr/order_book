@@ -6,6 +6,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const editMode = document.getElementById("profileEditMode");
     const editBtn = document.getElementById("editProfileBtn");
     const cancelBtn = document.getElementById("cancelEditBtn");
+    const pwdViewMode = document.getElementById("passwordViewMode");
+    const pwdChangeMode = document.getElementById("passwordChangeMode");
+    const pwdChangeBtn = document.getElementById("changePasswordBtn");
+    const pwdCancelBtn = document.getElementById("cancelPasswordBtn");
+    
 
     if (editBtn && cancelBtn && viewMode && editMode) {
         editBtn.addEventListener("click", () => {
@@ -16,6 +21,23 @@ document.addEventListener("DOMContentLoaded", () => {
         cancelBtn.addEventListener("click", () => {
             editMode.style.display = "none";
             viewMode.style.display = "block";
+
+            if (pwdChangeMode && pwdViewMode) {
+                pwdChangeMode.style.display = "none";
+                pwdViewMode.style.display = "block";
+            }
+        });
+    }
+
+    if (pwdViewMode && pwdChangeMode && pwdChangeBtn && pwdCancelBtn) {
+        pwdChangeBtn.addEventListener("click", () => {
+            pwdViewMode.style.display = "none";
+            pwdChangeMode.style.display = "block";
+        });
+
+        pwdCancelBtn.addEventListener("click", () => {
+            pwdChangeMode.style.display = "none";
+            pwdViewMode.style.display = "block";
         });
     }
 });
@@ -306,39 +328,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
 //login page 
 document.addEventListener("DOMContentLoaded", () => {
-    const loginForm    = document.getElementById("loginForm");
-    const loginPhoneNo = document.getElementById("loginPhoneNo");
-    const loginOtp     = document.getElementById("loginOtp");
-    const loginBtn     = document.getElementById("loginBtn");
+    const loginForm       = document.getElementById("loginForm");
+    const loginPhoneNo    = document.getElementById("loginPhoneNo");
+    const password        = document.getElementById("regPassword");
+    const confirmPassword = document.getElementById("confirmPassword");
+    const loginBtn        = document.getElementById("loginBtn");
 
     if (loginPhoneNo) {
         loginPhoneNo.addEventListener("input", () => {
-            // keep digits only
+            // Keep digits only (max 12)
             loginPhoneNo.value = loginPhoneNo.value.replace(/\D/g, "").slice(0, 12);
         });
     }
 
-    if (loginOtp && loginForm) {
-        loginOtp.addEventListener("input", () => {
-            // keep max 6 digits only
-            loginOtp.value = loginOtp.value.replace(/\D/g, "").slice(0, 6);
-
-            // auto-submit once user input 6 digits 
-            if (loginOtp.value.length === 6) {
-                if (loginBtn) {
-                    loginBtn.disabled = true;
-                    loginBtn.textContent = "Verifying...";
-                }
-                loginForm.submit();
+    // Check matching passwords in real-time during registration
+    if (password && confirmPassword) {
+        const validatePasswordMatch = () => {
+            if (confirmPassword.value && password.value !== confirmPassword.value) {
+                confirmPassword.setCustomValidity("Passwords do not match.");
+            } else {
+                confirmPassword.setCustomValidity("");
             }
-        });
+        };
+
+        password.addEventListener("input", validatePasswordMatch);
+        confirmPassword.addEventListener("input", validatePasswordMatch);
     }
 
     if (loginForm && loginBtn) {
-        loginForm.addEventListener("submit", () => {
+        loginForm.addEventListener("submit", (e) => {
+            // Stop button lock if HTML5 validation fails
+            if (!loginForm.checkValidity()) {
+                e.preventDefault();
+                return;
+            }
             loginBtn.disabled = true;
             loginBtn.textContent = "Please wait...";
         });
     }
-
 });

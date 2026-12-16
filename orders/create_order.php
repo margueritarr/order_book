@@ -210,7 +210,7 @@
                             <label>Date:</label>
                             <input type="datetime-local" id="order_date" name="order_date" required>
                             <?php if(!empty($errors['order_date'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_date']); ?></p><?php endif; ?>
-                            <?php if(!empty($errors['order_period'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_period']); ?></p><?php endif; ?>
+                            
 
                             <label>Title:</label>
                             <input type="text" id="order_title" name="order_title" required>
@@ -222,7 +222,8 @@
                             <input type="datetime-local" id="order_close" name="order_close" required>
                             
                             <?php if(!empty($errors['order_close'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_close']); ?></p><?php endif; ?>
-                            
+                            <?php if(!empty($errors['order_period'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_period']); ?></p><?php endif; ?>
+                                
                             <div>
                             <label>Group</label>
                                 <select name="group_id">

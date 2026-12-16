@@ -7,9 +7,6 @@
     // include database connection from main root folder
     require_once __DIR__ . '/includes/db.php';
 
-    // include OTP process PHP mailer
-    require_once __DIR__ . '/includes/otp_process.php';
-
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header("Location: " . BASE_URL . "/index.php");
         exit();
@@ -28,7 +25,7 @@
     }
 
     // check login details with user table
-    $sql = "SELECT user_id, user_name, email, otp_code, otp_expires 
+    $sql = "SELECT user_id, user_name, password 
             FROM user 
             WHERE user_phone_number = ? 
             LIMIT 1";
@@ -38,84 +35,80 @@
     $user = $stmt->get_result()->fetch_assoc();
 
 
-    // if phone submitted or resend OTP sumitted
-    if ($step === 'phone' || ($step === 'otp' && $action === 'resend')) {
-        if (!$user || empty($user['email'])) {
-            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone));
-            exit();
-        }
-    //send OTP    
-        if (issueAndSendOtp($conn, $user['user_id'], $user['email'])) {
-            $resentParam = ($action === 'resend') ? '&resent=1' : '';
-            header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone) . $resentParam);
+    // check phone number and route to next step
+    if ($step === 'phone' ) {
+        if ($user && !empty($user['password'])) {
+            header("Location: " . BASE_URL . "/index.php?step=login&phone=" . urlencode($phone));
         } else {
-            header("Location: " . BASE_URL . "/index.php?error=mail_failed");
-        }
-        exit();
-    }
-
-
-    // first time login for new users and users that has been added to an order 
-    if ($step === 'email') {
-        $email = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
-        
-        // prevent overwrite user's existing email
-        if ($user && !empty($user['email'])) {   
-            header("Location: " . BASE_URL . "/index.php?error=invalid_email");
-            exit();
-        }
-
-        if (!$email) {
-            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
-            exit();
-        }
-
-        // check if email has been used with other phone numbers, if yes, show error
-        $dupStmt = $conn->prepare("SELECT user_id FROM user WHERE email = ? AND user_phone_number != ? LIMIT 1");
-        $dupStmt->bind_param("ss", $email, $phone);
-        $dupStmt->execute();
-        if ($dupStmt->get_result()->num_rows > 0) {
-            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=invalid_email");
-            exit();
-        }
-
-        // if no existing user found, insert new user
-        if (!$user) {
-            $createStmt = $conn->prepare("INSERT INTO user (user_name, user_phone_number, email) VALUES ('Pending Username', ?, ?)");
-            $createStmt->bind_param("ss", $phone, $email);
-            $createStmt->execute();
-            $targetUserId = $createStmt->insert_id;
-        } else {
-        // if user found, retrieve existing user id
-            $targetUserId = (int)$user['user_id'];
-        }
-
-        // send OTP and save email
-        if (issueAndSendOtp($conn, $targetUserId, $email)) {
-            header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone));
-        } else {
-            header("Location: " . BASE_URL . "/index.php?step=email&phone=" . urlencode($phone) . "&error=mail_failed");
+            header("Location: " . BASE_URL . "/index.php?step=register&phone=" . urlencode($phone));
         }
         exit();
     }
     
-    // check OTP - link to otp_process
-    if ($step === 'otp' && $user) {
-        $typedOtp = trim($_POST['otp'] ?? '');
+    // check existing user
+    if ($step === 'login' && $user && !empty($user['password'])) {
+    $password = $_POST['password'] ?? '';
 
-        if (verifyUserOtp($conn, $user, $typedOtp)) {
-            session_regenerate_id(true);
-            $_SESSION['user_id']   = $user['user_id'];
-            $_SESSION['user_name'] = $user['user_name'];
+    if (password_verify($password, $user['password'])) {
+        session_regenerate_id(true);
+        $_SESSION['user_id']   = $user['user_id'];
+        $_SESSION['user_name'] = $user['user_name'];
 
-            $destination = ($user['user_name'] === 'Pending Username') ? '/settings.php?setup=1' : '/homepage.php';
-            header("Location: " . BASE_URL . $destination);
+        // if registered user first time login, redirect to settings for username input, otherwise go to homepage
+        $destination = ($user['user_name'] === 'Pending Username') ? '/settings.php?setup=1' : '/homepage.php';
+        header("Location: " . BASE_URL . $destination);
+        exit();
+    }
+        header("Location: " . BASE_URL . "/index.php?step=login&phone=" . urlencode($phone) . "&error=wrong_password");
+        exit();
+    }
+
+    //end step = login
+    
+    // first time login for new users and users that has been added to an order 
+    if ($step === 'register') {
+        $password = $_POST['password'] ?? '';
+        $confirm  = $_POST['confirm_password'] ?? '';
+        
+        if (strlen($password) < 8 || $password !== $confirm) {
+            header("Location: " . BASE_URL . "/index.php?step=register&phone=" . urlencode($phone) . "&error=invalid_password");
             exit();
         }
 
-        header("Location: " . BASE_URL . "/index.php?step=otp&phone=" . urlencode($phone) . "&error=invalid_otp");
+        if ($user && !empty($user['password'])) {
+            header("Location: " . BASE_URL . "/index.php?step=login&phone=" . urlencode($phone));
+            exit();
+        }
+
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        if ($user) {
+            $updUser = $conn -> prepare("UPDATE user SET password =? WHERE user_id = ?");
+            $updUser -> bind_param("si", $hash, $user['user_id']);
+            $updUser -> execute();
+
+            $userId = (int)$user['user_id'];
+            $userName = $user['user_name'];
+
+        } else {
+            $userName = 'Pending Username';
+            $insUser = $conn->prepare("INSERT INTO user (user_name,user_phone_number,password) VALUES (?, ?, ?)");
+            $insUser->bind_param("sss", $name, $phone, $hash);
+            $insUser->execute();
+            $userId = $insUser->insert_id;
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['user_id']   = $userId;
+        $_SESSION['user_name'] = $name;
+        
+        // send user to settings to input username
+        $destination = ($userName === 'Pending Username') ? '/settings.php?setup=1' : '/homepage.php';
+        header("Location: " . BASE_URL . $destination);
         exit();
     }
+    
+    //end step = register
 
     header("Location: " . BASE_URL . "/index.php");
     exit();

@@ -11,10 +11,10 @@
     }
 
     $step   = $_GET['step'] ?? 'phone';
-        if (!in_array($step, ['phone', 'email', 'otp'], true)) { $step = 'phone'; } // restrict step to allowed values only, otherwise return to phone
+        if (!in_array($step, ['phone', 'login', 'register'], true)) { $step = 'phone'; } // restrict step to allowed values only, otherwise return to phone
     $phone  = htmlspecialchars($_GET['phone'] ?? '');
     $error  = $_GET['error'] ?? '';
-    $resent = isset($_GET['resent']);
+
 ?>
 
 <!DOCTYPE html>
@@ -34,21 +34,17 @@
 
         <!-- login page, functions written in login_process.php -->
 
-        <?php if ($resent): ?>
-            <p style="color: green; font-weight: bold;">A new 6-digit OTP has been sent to your email.</p>
-            <?php endif; ?>
-
             <?php if (!empty($error)): ?>
                 <p class="errorMsg">
                     <?php
                         if ($error === 'invalid_format') {
                             echo "Please enter a valid Malaysian phone number (e.g., 601112345678).";
-                        } elseif ($error === 'invalid_email') {
-                            echo "Please enter a valid email address or use an email not linked to another account.";
-                        } elseif ($error === 'invalid_otp') {
-                            echo "Invalid or expired OTP code. Please try again.";
-                        } elseif ($error === 'mail_failed') {
-                            echo "Unable to send OTP email. Please check your internet or SMTP settings.";
+                        } elseif ($error === 'wrong_password') {
+                            echo "Incorrect password. Please try again.";
+                        } elseif ($error === 'invalid_name') {
+                            echo "Please enter a name (maximum 30 characters).";
+                        } elseif ($error === 'invalid_password') {
+                            echo "Password must be at least 8 characters and match confirmation.";
                         } else {
                             echo "Something went wrong. Please try again.";
                         }
@@ -67,25 +63,26 @@
                         <br>
                         <button type="submit" id="loginBtn">Continue</button>
 
-                    <?php elseif ($step === 'email'): ?>
-                        <h2>First-time login — enter your email:</h2>
+                    <?php elseif ($step === 'login'): ?>
+                        <h2>Enter your password:</h2>
                             <input type="hidden" name="phone" value="<?= $phone; ?>">
-                            <input type="email" id="loginEmail" name="email" placeholder="you@gmail.com" autofocus required>
+                            <input type="password" id="loginPassword" name="password" placeholder="Enter password" autofocus required>
                         <br>
-                            <button type="submit" id="loginBtn">Send OTP</button>
+                            <button type="submit" id="loginBtn">Log In</button>
                         <br><br>
                         <a href="index.php" id="backBtn">Use a different phone number</a>
 
-                    <?php elseif ($step === 'otp'): ?>
-                        <h2>Enter the 6-digit OTP sent to your email:</h2>
+                    <?php elseif ($step === 'register'): ?>
+                        <h2>Set up your new account:</h2>
                             <input type="hidden" name="phone" value="<?= $phone; ?>">
-                            <input type="text" id="loginOtp" name="otp" placeholder="123456"
-                                pattern="^[0-9]{6}$" maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus required>
-                        <br>
-                            <button type="submit" id="loginBtn">Verify OTP</button>
-                        <br><br>
-                            <button type="submit" name="action" value="resend" formnovalidate class="duplicateBtn">Resend OTP</button>
-                            <a href="index.php" id="backBtn">Start over</a>
+                           
+                            <input type="password" id="regPassword" name="password" placeholder="Create password (min 8 chars)" minlength="8" required>
+                            <br>
+                            <input type="password" id="confirmPassword" name="confirm_password" placeholder="Confirm password" minlength="8" required>
+                            <br>
+                            <button type="submit" id="loginBtn">Create Account</button>
+                            <br><br>
+                            <a href="index.php" id="backBtn">Use a different phone number</a>
                     <?php endif; ?>
                 </form>
             </div>
