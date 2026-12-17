@@ -93,14 +93,14 @@
         } else {
             $userName = 'Pending Username';
             $insUser = $conn->prepare("INSERT INTO user (user_name,user_phone_number,password) VALUES (?, ?, ?)");
-            $insUser->bind_param("sss", $name, $phone, $hash);
+            $insUser->bind_param("sss", $userName, $phone, $hash);
             $insUser->execute();
             $userId = $insUser->insert_id;
         }
 
         session_regenerate_id(true);
         $_SESSION['user_id']   = $userId;
-        $_SESSION['user_name'] = $name;
+        $_SESSION['user_name'] = $userName;
         
         // send user to settings to input username
         $destination = ($userName === 'Pending Username') ? '/settings.php?setup=1' : '/homepage.php';
