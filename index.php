@@ -65,6 +65,7 @@
 
                     <?php elseif ($step === 'login'): ?>
                         <h2>Enter your password:</h2>
+                        <h3>Phone number: <strong><?= $phone; ?></strong></h3>
                             <input type="hidden" name="phone" value="<?= $phone; ?>">
                             <input type="password" id="loginPassword" name="password" placeholder="Enter password" autofocus required>
                         <br>
@@ -74,9 +75,10 @@
 
                     <?php elseif ($step === 'register'): ?>
                         <h2>Set up your new account:</h2>
+                        <h3>Phone number: <strong><?= $phone; ?></strong></h3>
                             <input type="hidden" name="phone" value="<?= $phone; ?>">
                            
-                            <input type="password" id="regPassword" name="password" placeholder="Create password (min 8 chars)" minlength="8" required>
+                            <input type="password" id="regPassword" name="password" placeholder="Create password (min 8 chars)" minlength="8" autofocus required>
                             <br>
                             <input type="password" id="confirmPassword" name="confirm_password" placeholder="Confirm password" minlength="8" required>
                             <br>

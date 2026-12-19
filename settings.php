@@ -46,7 +46,7 @@
                             $message = "Profile updated successfully!";
 
                         } else {
-                            $message = "Error updating profile: " . $stmt->error;
+                            $errorMsg = "Error updating profile: " . $stmt->error;
                         } 
                     $stmt->close();
 
@@ -148,7 +148,7 @@
                         <button type="button" id="editProfileBtn" class="editProfileBtn">Edit Profile</button>
                     </div>
                     
-                    <div id="profileEditMode" method="POST" style="display: <?= $showEditForm ? 'block' : 'none'; ?>;">
+                    <div id="profileEditMode" style="display: <?= $showEditForm ? 'block' : 'none'; ?>;">
                         <form method ="POST">
                             <input type="hidden" name="action" value="update_profile">
                             <label>Name:</label>
@@ -185,10 +185,10 @@
                                             <input type="password" name="current_password" required>
 
                                             <label>New Password (min 8 chars):</label>
-                                            <input type="password" name="new_password" minlength="8" required>
+                                            <input type="password" id="regPassword" name="new_password" minlength="8" required>
 
                                             <label>Confirm New Password:</label>
-                                            <input type="password" name="confirm_password" minlength="8" required>
+                                            <input type="password" id="confirmPassword" name="confirm_password" minlength="8" required>
 
                                             <div style="margin-top: 10px;">
                                                 <button type="submit" class="createOrderBtn">Update Password</button>

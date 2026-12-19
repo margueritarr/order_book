@@ -199,7 +199,11 @@
                 <h2>Create New Order</h2>
             </div>
                     <div class="orderForm">
-
+                        <?php foreach ($errors as $key => $e): ?>
+                            <?php if (is_int($key)): ?>
+                                <p class="errorMsg"><?= htmlspecialchars($e); ?></p>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                         <form method="POST">
 
                             <h6>Owner:</h6>
@@ -223,7 +227,7 @@
                             
                             <?php if(!empty($errors['order_close'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_close']); ?></p><?php endif; ?>
                             <?php if(!empty($errors['order_period'])):?><p class="errorMsg"><?= htmlspecialchars($errors['order_period']); ?></p><?php endif; ?>
-                                
+
                             <div>
                             <label>Group</label>
                                 <select name="group_id">
